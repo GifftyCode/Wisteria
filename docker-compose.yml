@@ -1,4 +1,6 @@
 # Local development only. Ports are offset to avoid clashing with local installs.
+name: wisteria
+
 services:
   postgres:
     image: postgres:17-alpine
