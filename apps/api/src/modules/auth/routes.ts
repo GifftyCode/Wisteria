@@ -1,5 +1,5 @@
 import { Router, type CookieOptions, type Request, type Response } from "express";
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { Db } from "../../db/client.js";
 import { env } from "../../env.js";
 import { HttpError } from "../../http/errors.js";
@@ -19,9 +19,14 @@ const cookieOptions: CookieOptions = {
 
 export type AuthLimits = { login: number; register: number };
 
-const limiter = (limit: number, windowMinutes: number, skipSuccessfulRequests = false) =>
+const address = (req: Request) => ipKeyGenerator(req.ip ?? "");
+
+const addressAndEmail = (req: Request) => `${address(req)} ${String(req.body?.email ?? "").trim().toLowerCase()}`;
+
+const limiter = (limit: number, windowMinutes: number, keyGenerator = address, skipSuccessfulRequests = false) =>
   rateLimit({
     limit,
+    keyGenerator,
     windowMs: windowMinutes * 60 * 1000,
     skipSuccessfulRequests,
     standardHeaders: "draft-8",
@@ -52,8 +57,11 @@ export function authRoutes(db: Db, limits: AuthLimits) {
     res.status(201).json({ user: toPublicUser(user) });
   });
 
-  // Only failed attempts count towards the sign-in limit.
-  router.post("/login", limiter(limits.login, 15, true), async (req, res) => {
+  // Only failed attempts count. The tight limit is per account, so guessing at one person's
+  // password cannot lock out everyone sharing an address; the wide one slows password spraying.
+  const loginLimits = [limiter(limits.login * 10, 15, address, true), limiter(limits.login, 15, addressAndEmail, true)];
+
+  router.post("/login", loginLimits, async (req: Request, res: Response) => {
     const user = await authenticate(db, validate(loginSchema, req.body));
     await startSession(req, res, user.id);
     res.json({ user: toPublicUser(user) });

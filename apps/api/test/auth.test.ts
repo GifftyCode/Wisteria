@@ -115,4 +115,15 @@ describe("protection", () => {
     expect((await attempt()).status).toBe(401);
     expect((await attempt()).status).toBe(429);
   });
+
+  it("does not lock out other accounts when one is being guessed", async () => {
+    const limited = createApp({ db, authLimits: { login: 2, register: 5 } });
+    const attempt = (email: string) => request(limited).post("/auth/login").send({ email, password: "wrong" });
+
+    await attempt("target@example.com");
+    await attempt("target@example.com");
+
+    expect((await attempt("TARGET@example.com")).status).toBe(429);
+    expect((await attempt("someone-else@example.com")).status).toBe(401);
+  });
 });

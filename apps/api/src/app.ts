@@ -10,7 +10,7 @@ import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
 
 type AppOptions = { db: Db; authLimits?: AuthLimits };
 
-export function createApp({ db, authLimits = { login: 10, register: 5 } }: AppOptions) {
+export function createApp({ db, authLimits = { login: 10, register: 20 } }: AppOptions) {
   const app = express();
 
   // Needed to see real client addresses behind a load balancer.
