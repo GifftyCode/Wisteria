@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -59,4 +59,45 @@ export const emailTokens = pgTable(
     createdAt,
   },
   (table) => [index("email_tokens_user_id_idx").on(table.userId)],
+);
+
+export const memberRole = pgEnum("member_role", ["owner", "hr_admin", "recruiter", "hiring_manager", "interviewer"]);
+
+/** A company workspace. Everything a company owns must point back to one of these. */
+export const organisations = pgTable("organisations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** Used in web addresses, such as the careers page. */
+  slug: text("slug").notNull().unique(),
+  industry: text("industry"),
+  size: text("size").notNull(),
+  /** ISO 3166-1 alpha-2 */
+  country: text("country").notNull(),
+  /** ISO 4217 */
+  currency: text("currency").notNull(),
+  /** IANA name, such as Africa/Lagos */
+  timeZone: text("time_zone").notNull(),
+  createdAt,
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const organisationMembers = pgTable(
+  "organisation_members",
+  {
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: memberRole("role").notNull(),
+    createdAt,
+  },
+  (table) => [
+    primaryKey({ columns: [table.organisationId, table.userId] }),
+    index("organisation_members_user_id_idx").on(table.userId),
+  ],
 );
