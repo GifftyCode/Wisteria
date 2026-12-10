@@ -6,11 +6,16 @@ import type { Db } from "./db/client.js";
 import { env } from "./env.js";
 import { HttpError } from "./http/errors.js";
 import { sameOrigin } from "./http/same-origin.js";
+import { consoleMailer, type Mailer } from "./mail/mailer.js";
 import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
 
-type AppOptions = { db: Db; authLimits?: AuthLimits };
+type AppOptions = { db: Db; mailer?: Mailer; authLimits?: AuthLimits };
 
-export function createApp({ db, authLimits = { login: 10, register: 20 } }: AppOptions) {
+export function createApp({
+  db,
+  mailer = consoleMailer(env.NODE_ENV === "production"),
+  authLimits = { login: 10, register: 20, email: 3 },
+}: AppOptions) {
   const app = express();
 
   // Needed to see real client addresses behind a load balancer.
@@ -26,7 +31,7 @@ export function createApp({ db, authLimits = { login: 10, register: 20 } }: AppO
     res.json({ status: "ok" });
   });
 
-  app.use("/auth", authRoutes(db, authLimits));
+  app.use("/auth", authRoutes(db, mailer, authLimits));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

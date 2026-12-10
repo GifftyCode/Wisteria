@@ -7,6 +7,8 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4100),
   WEB_ORIGIN: z.url().default("http://localhost:3100"),
   DATABASE_URL: z.url().default(localDatabase),
+  /** The product name used in emails. */
+  APP_NAME: z.string().min(1).default("Wisteria"),
   /** Number of reverse proxies in front of the API. */
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });

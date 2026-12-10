@@ -4,7 +4,15 @@ import type { Db } from "../../db/client.js";
 import { env } from "../../env.js";
 import { HttpError } from "../../http/errors.js";
 import { validate } from "../../http/validate.js";
-import { loginSchema, registerSchema } from "./schemas.js";
+import type { Mailer } from "../../mail/mailer.js";
+import { resetPassword, sendPasswordReset, sendVerification, verifyEmail } from "./recovery.js";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
+} from "./schemas.js";
 import { authenticate, register, toPublicUser } from "./service.js";
 import { createSession, deleteSession, findSessionUser, sessionLifetimeMs } from "./sessions.js";
 
@@ -17,7 +25,7 @@ const cookieOptions: CookieOptions = {
   path: "/",
 };
 
-export type AuthLimits = { login: number; register: number };
+export type AuthLimits = { login: number; register: number; email: number };
 
 const address = (req: Request) => ipKeyGenerator(req.ip ?? "");
 
@@ -34,7 +42,10 @@ const limiter = (limit: number, windowMinutes: number, keyGenerator = address, s
     message: { error: "Too many attempts. Please wait a little and try again." },
   });
 
-export function authRoutes(db: Db, limits: AuthLimits) {
+// Email delivery never holds up or fails a request.
+const inBackground = (task: Promise<unknown>) => void task.catch((error) => console.error(error?.cause ?? error));
+
+export function authRoutes(db: Db, mailer: Mailer, limits: AuthLimits) {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -54,6 +65,7 @@ export function authRoutes(db: Db, limits: AuthLimits) {
   router.post("/register", limiter(limits.register, 60), async (req, res) => {
     const user = await register(db, validate(registerSchema, req.body));
     await startSession(req, res, user.id);
+    inBackground(sendVerification(db, mailer, user));
     res.status(201).json({ user: toPublicUser(user) });
   });
 
@@ -73,11 +85,42 @@ export function authRoutes(db: Db, limits: AuthLimits) {
     res.clearCookie(sessionCookie, cookieOptions).status(204).end();
   });
 
-  router.get("/me", async (req, res) => {
+  async function requireUser(req: Request) {
     const token = req.cookies[sessionCookie];
     const user = token ? await findSessionUser(db, token) : null;
     if (!user) throw new HttpError(401, "Please sign in");
+    return user;
+  }
+
+  router.get("/me", async (req, res) => {
+    const user = await requireUser(req);
     res.json({ user: toPublicUser(user) });
+  });
+
+  const resendKey = (req: Request) => `${address(req)} ${req.cookies[sessionCookie] ?? ""}`;
+
+  router.post("/verify-email/resend", limiter(limits.email, 60, resendKey), async (req, res) => {
+    const user = await requireUser(req);
+    inBackground(sendVerification(db, mailer, user));
+    res.status(202).end();
+  });
+
+  router.post("/verify-email", async (req, res) => {
+    await verifyEmail(db, validate(verifyEmailSchema, req.body).token);
+    res.status(204).end();
+  });
+
+  // Answers the same way, and just as fast, whether or not the account exists.
+  router.post("/forgot-password", limiter(limits.email, 60, addressAndEmail), (req, res) => {
+    const { email } = validate(forgotPasswordSchema, req.body);
+    inBackground(sendPasswordReset(db, mailer, email));
+    res.status(202).end();
+  });
+
+  router.post("/reset-password", async (req, res) => {
+    const { token, password } = validate(resetPasswordSchema, req.body);
+    await resetPassword(db, token, password);
+    res.clearCookie(sessionCookie, cookieOptions).status(204).end();
   });
 
   return router;
