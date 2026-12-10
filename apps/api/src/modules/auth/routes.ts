@@ -2,9 +2,9 @@ import { Router, type CookieOptions, type Request, type Response } from "express
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { Db } from "../../db/client.js";
 import { env } from "../../env.js";
-import { HttpError } from "../../http/errors.js";
 import { validate } from "../../http/validate.js";
 import type { Mailer } from "../../mail/mailer.js";
+import { currentUser, sessionCookie } from "./require-user.js";
 import { resetPassword, sendPasswordReset, sendVerification, verifyEmail } from "./recovery.js";
 import {
   forgotPasswordSchema,
@@ -14,9 +14,7 @@ import {
   verifyEmailSchema,
 } from "./schemas.js";
 import { authenticate, register, toPublicUser } from "./service.js";
-import { createSession, deleteSession, findSessionUser, sessionLifetimeMs } from "./sessions.js";
-
-export const sessionCookie = "session";
+import { createSession, deleteSession, sessionLifetimeMs } from "./sessions.js";
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,
@@ -85,22 +83,15 @@ export function authRoutes(db: Db, mailer: Mailer, limits: AuthLimits) {
     res.clearCookie(sessionCookie, cookieOptions).status(204).end();
   });
 
-  async function requireUser(req: Request) {
-    const token = req.cookies[sessionCookie];
-    const user = token ? await findSessionUser(db, token) : null;
-    if (!user) throw new HttpError(401, "Please sign in");
-    return user;
-  }
-
   router.get("/me", async (req, res) => {
-    const user = await requireUser(req);
+    const user = await currentUser(db, req);
     res.json({ user: toPublicUser(user) });
   });
 
   const resendKey = (req: Request) => `${address(req)} ${req.cookies[sessionCookie] ?? ""}`;
 
   router.post("/verify-email/resend", limiter(limits.email, 60, resendKey), async (req, res) => {
-    const user = await requireUser(req);
+    const user = await currentUser(db, req);
     inBackground(sendVerification(db, mailer, user));
     res.status(202).end();
   });

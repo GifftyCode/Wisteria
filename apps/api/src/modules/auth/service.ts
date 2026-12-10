@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../../db/client.js";
+import { isUniqueViolation } from "../../db/errors.js";
 import { users } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { checkPassword, hashPassword } from "./password.js";
@@ -17,8 +18,6 @@ export function toPublicUser(user: User) {
     emailVerified: user.emailVerifiedAt !== null,
   };
 }
-
-const isUniqueViolation = (error: unknown) => (error as { cause?: { code?: string } }).cause?.code === "23505";
 
 export async function register(db: Db, input: z.output<typeof registerSchema>) {
   const passwordHash = await hashPassword(input.password);
