@@ -9,6 +9,8 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @wisteria/api db:generate",
+    "db:migrate": "pnpm --filter @wisteria/api db:migrate",
     "services:up": "docker compose up -d",
     "services:down": "docker compose down"
   }
