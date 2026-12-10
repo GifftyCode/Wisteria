@@ -1,16 +1,17 @@
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { brand } from "@/lib/brand";
+import { Hero } from "@/components/marketing/hero";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { Wisteria } from "@/components/marketing/wisteria";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 px-6 text-center">
-      <Badge>Coming soon</Badge>
-      <h1 className="font-display text-5xl font-semibold leading-tight sm:text-6xl">{brand.name}</h1>
-      <p className="text-lg text-muted">{brand.tagline}</p>
-      <Link href="/styleguide" className="font-semibold text-plum underline underline-offset-4">
-        View the style guide
-      </Link>
-    </main>
+    <div className="relative isolate overflow-hidden">
+      <div className="absolute inset-x-0 top-0 -z-10 h-[44rem] bg-linear-to-b from-lilac via-lilac/40 to-transparent" />
+      <Wisteria className="absolute top-24 -z-10 hidden w-60 mask-t-from-75% xl:block -left-4" />
+      <Wisteria className="absolute top-24 -z-10 hidden w-60 mask-t-from-75% xl:block -right-4 -scale-x-100" />
+      <SiteHeader />
+      <main>
+        <Hero />
+      </main>
+    </div>
   );
 }
