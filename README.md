@@ -20,12 +20,19 @@ Needs Node 22+, pnpm 11 and Docker.
 ```bash
 pnpm install
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
 pnpm services:up   # PostgreSQL on 5433, Redis on 6380 (Redis is not used yet)
 pnpm db:migrate    # create the database tables
 pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
 ```
 
 `pnpm test` needs the database running; it uses a separate `wisteria_test` database.
+
+## Before deploying
+
+The web app forwards `/api` to the API but does not pass on the visitor's address. In production, route
+`/api` to the API at your load balancer or reverse proxy, have it set `X-Forwarded-For`, and set
+`TRUST_PROXY` to the number of proxies. Otherwise sign-up and sign-in limits are shared by all visitors.
 
 ## Layout
 
