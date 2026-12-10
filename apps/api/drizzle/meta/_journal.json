@@ -8,6 +8,13 @@
       "when": 1796910161647,
       "tag": "0000_create_users_and_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796922230487,
+      "tag": "0001_add_email_tokens",
+      "breakpoints": true
     }
   ]
 }
