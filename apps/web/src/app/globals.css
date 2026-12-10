@@ -18,6 +18,10 @@
   --shadow-soft: 0 10px 40px rgb(98 82 157 / 0.09);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--color-mist);
   color: var(--color-ink);
@@ -28,7 +32,24 @@ body {
   outline-offset: 2px;
 }
 
+@keyframes sway {
+  from {
+    rotate: -1.5deg;
+  }
+  to {
+    rotate: 1.5deg;
+  }
+}
+
+.sway {
+  animation: sway 7s ease-in-out infinite alternate;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   * {
     transition: none !important;
     animation: none !important;
