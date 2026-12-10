@@ -15,6 +15,9 @@ export function SiteHeader() {
         <a href="#how-it-works" className={buttonClasses("ghost", "hidden md:inline-block")}>
           How it works
         </a>
+        <a href="#pricing" className={buttonClasses("ghost", "hidden sm:inline-block")}>
+          Pricing
+        </a>
         <a href="#evidence-lens" className={buttonClasses("secondary", "bg-petal/70 backdrop-blur")}>
           See it work
         </a>
