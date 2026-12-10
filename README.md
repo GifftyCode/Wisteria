@@ -26,6 +26,9 @@ pnpm db:migrate    # create the database tables
 pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
 ```
 
+While developing, emails (verification and password reset links) are printed in the `pnpm dev` terminal.
+No email provider is connected yet, so production sends nothing.
+
 `pnpm test` needs the database running; it uses a separate `wisteria_test` database.
 
 ## Before deploying
