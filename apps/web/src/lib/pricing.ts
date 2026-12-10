@@ -25,7 +25,7 @@ export const annualMonthsCharged = 10;
 
 /** Set these to switch on the buttons. While null, a button reads "Opening soon". */
 export const links: { signup: string | null; sales: string | null } = {
-  signup: null,
+  signup: "/signup",
   sales: null,
 };
 

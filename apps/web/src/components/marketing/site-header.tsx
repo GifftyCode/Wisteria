@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
-import { headerAction, navLinks, sections } from "@/content/site";
+import { headerAction, navLinks, sections, signInLink } from "@/content/site";
 import { Logo } from "./logo";
 
-// Written out in full so Tailwind can find the class names.
-const visibility = { sm: "hidden sm:inline-block", md: "hidden md:inline-block" };
+// "max-*:hidden" reliably beats the button's own display class. Written in full so Tailwind finds them.
+const visibility = { sm: "max-sm:hidden", lg: "max-lg:hidden" };
 
 export function SiteHeader() {
   return (
@@ -18,7 +18,10 @@ export function SiteHeader() {
             {navLinks[id].label}
           </a>
         ))}
-        <a href={headerAction.href} className={buttonClasses("secondary", "bg-petal/70 backdrop-blur")}>
+        <Link href={signInLink.href} className={buttonClasses("ghost")}>
+          {signInLink.label}
+        </Link>
+        <a href={headerAction.href} className={buttonClasses("secondary", "bg-petal/70 backdrop-blur max-sm:hidden")}>
           {headerAction.label}
         </a>
       </nav>

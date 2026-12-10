@@ -7,11 +7,13 @@ export const sections = ["features", "how-it-works", "pricing"] as const;
 
 export type SectionId = (typeof sections)[number];
 
-export const navLinks: Record<SectionId, { label: string; showFrom: "sm" | "md" }> = {
+export const navLinks: Record<SectionId, { label: string; showFrom: "sm" | "lg" }> = {
   features: { label: "Features", showFrom: "sm" },
-  "how-it-works": { label: "How it works", showFrom: "md" },
+  "how-it-works": { label: "How it works", showFrom: "lg" },
   pricing: { label: "Pricing", showFrom: "sm" },
 };
+
+export const signInLink = { label: "Sign in", href: "/login" };
 
 export const headerAction = { label: "See it work", href: "#evidence-lens" };
 
