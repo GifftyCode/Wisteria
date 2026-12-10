@@ -131,3 +131,11 @@ export const pricingSection = {
   text: "Pay in the currency that suits you. Change plans whenever you need to.",
   highlightLabel: "Recommended",
 };
+
+export const closing = {
+  title: "Every candidate deserves an answer.",
+  text: "Give your team a calmer way to hire, and give people a kinder way to apply.",
+  /** Used once `links.signup` is set in `@/lib/pricing`; until then the button points to the demo. */
+  signupAction: "Start your free trial",
+  demoAction: { label: "Try the Evidence Lens", href: "#evidence-lens" },
+};
