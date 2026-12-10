@@ -8,9 +8,14 @@ export function SiteHeader() {
       <Link href="/" className="rounded-full">
         <Logo />
       </Link>
-      <a href="#evidence-lens" className={buttonClasses("secondary", "bg-petal/70 backdrop-blur")}>
-        See it work
-      </a>
+      <nav aria-label="Main" className="flex items-center gap-2">
+        <a href="#features" className={buttonClasses("ghost", "hidden sm:inline-block")}>
+          Features
+        </a>
+        <a href="#evidence-lens" className={buttonClasses("secondary", "bg-petal/70 backdrop-blur")}>
+          See it work
+        </a>
+      </nav>
     </header>
   );
 }
