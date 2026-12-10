@@ -20,9 +20,12 @@ Needs Node 22+, pnpm 11 and Docker.
 ```bash
 pnpm install
 cp apps/api/.env.example apps/api/.env
-pnpm services:up   # PostgreSQL on 5433, Redis on 6380 (not used by the app yet)
+pnpm services:up   # PostgreSQL on 5433, Redis on 6380 (Redis is not used yet)
+pnpm db:migrate    # create the database tables
 pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
 ```
+
+`pnpm test` needs the database running; it uses a separate `wisteria_test` database.
 
 ## Layout
 
