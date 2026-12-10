@@ -1,4 +1,5 @@
-const tones = ["#62529d", "#8470bd", "#a897d8", "#c9bbee", "#e3b9d0"];
+// Colours are set in globals.css.
+const tones = [1, 2, 3, 4, 5].map((n) => `var(--wisteria-${n})`);
 
 // [x, length in blossoms, sway delay in seconds]
 const vines = [
@@ -15,7 +16,7 @@ export function Wisteria({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 250 330" className={`pointer-events-none ${className}`} aria-hidden="true">
       {vines.map(([x, length, delay]) => (
         <g key={x} className="sway" style={{ animationDelay: `${delay}s`, transformOrigin: `${x}px 0px` }}>
-          <path d={`M${x} 0 q 8 ${length * 8} 0 ${length * 16}`} fill="none" stroke="#a897d8" strokeWidth="1.2" />
+          <path d={`M${x} 0 q 8 ${length * 8} 0 ${length * 16}`} fill="none" style={{ stroke: "var(--wisteria-3)" }} strokeWidth="1.2" />
           {Array.from({ length }, (_, i) => {
             const taper = 1 - i / (length + 3);
             const y = 14 + i * 16;
@@ -26,7 +27,7 @@ export function Wisteria({ className = "" }: { className?: string }) {
                 cy={y + (side > 0 ? 6 : 0)}
                 rx={8 * taper + 1}
                 ry={10 * taper + 1}
-                fill={tones[(i + (side > 0 ? 2 : 0) + x) % tones.length]}
+                style={{ fill: tones[(i + (side > 0 ? 2 : 0) + x) % tones.length] }}
                 opacity={0.75}
               />
             ));

@@ -18,6 +18,15 @@
   --shadow-soft: 0 10px 40px rgb(98 82 157 / 0.09);
 }
 
+/* Blossom colours for the hanging wisteria */
+:root {
+  --wisteria-1: #62529d;
+  --wisteria-2: #8470bd;
+  --wisteria-3: #a897d8;
+  --wisteria-4: #c9bbee;
+  --wisteria-5: #e3b9d0;
+}
+
 html {
   scroll-behavior: smooth;
 }
