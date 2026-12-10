@@ -1,8 +1,12 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { createDb } from "../src/db/client.js";
+import { testDatabaseUrl } from "./database.js";
 
-const app = createApp();
+const { db, pool } = createDb(testDatabaseUrl);
+const app = createApp({ db });
+afterAll(() => pool.end());
 
 describe("api", () => {
   it("reports health", async () => {
