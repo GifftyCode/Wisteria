@@ -1,0 +1,76 @@
+import { Router, type CookieOptions, type Request, type Response } from "express";
+import { rateLimit } from "express-rate-limit";
+import type { Db } from "../../db/client.js";
+import { env } from "../../env.js";
+import { HttpError } from "../../http/errors.js";
+import { validate } from "../../http/validate.js";
+import { loginSchema, registerSchema } from "./schemas.js";
+import { authenticate, register, toPublicUser } from "./service.js";
+import { createSession, deleteSession, findSessionUser, sessionLifetimeMs } from "./sessions.js";
+
+export const sessionCookie = "session";
+
+const cookieOptions: CookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: env.NODE_ENV === "production",
+  path: "/",
+};
+
+export type AuthLimits = { login: number; register: number };
+
+const limiter = (limit: number, windowMinutes: number, skipSuccessfulRequests = false) =>
+  rateLimit({
+    limit,
+    windowMs: windowMinutes * 60 * 1000,
+    skipSuccessfulRequests,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many attempts. Please wait a little and try again." },
+  });
+
+export function authRoutes(db: Db, limits: AuthLimits) {
+  const router = Router();
+
+  router.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+
+  async function startSession(req: Request, res: Response, userId: string) {
+    // Always issue a new token and retire the old one, so a planted cookie is useless.
+    const previous = req.cookies[sessionCookie];
+    if (previous) await deleteSession(db, previous);
+
+    const token = await createSession(db, userId, { userAgent: req.get("user-agent"), ipAddress: req.ip });
+    res.cookie(sessionCookie, token, { ...cookieOptions, maxAge: sessionLifetimeMs });
+  }
+
+  router.post("/register", limiter(limits.register, 60), async (req, res) => {
+    const user = await register(db, validate(registerSchema, req.body));
+    await startSession(req, res, user.id);
+    res.status(201).json({ user: toPublicUser(user) });
+  });
+
+  // Only failed attempts count towards the sign-in limit.
+  router.post("/login", limiter(limits.login, 15, true), async (req, res) => {
+    const user = await authenticate(db, validate(loginSchema, req.body));
+    await startSession(req, res, user.id);
+    res.json({ user: toPublicUser(user) });
+  });
+
+  router.post("/logout", async (req, res) => {
+    const token = req.cookies[sessionCookie];
+    if (token) await deleteSession(db, token);
+    res.clearCookie(sessionCookie, cookieOptions).status(204).end();
+  });
+
+  router.get("/me", async (req, res) => {
+    const token = req.cookies[sessionCookie];
+    const user = token ? await findSessionUser(db, token) : null;
+    if (!user) throw new HttpError(401, "Please sign in");
+    res.json({ user: toPublicUser(user) });
+  });
+
+  return router;
+}
