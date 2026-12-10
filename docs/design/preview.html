@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wisteria: design preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2A1A5E;--iris:#33236D;--plum:#62529D;--lilac:#E9DEFC;--mist:#F8F8FA;--muted:#6B6483;--blush:#F6DDE6;--sage:#DCEDE4;--honey:#FBEBC8;--shadow:0 10px 40px rgba(98,82,157,.09)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:linear-gradient(135deg,#62529D,#8F7CC8 45%,#E9DEFC);min-height:100vh;padding:32px}
+h1,h2,.logo{font-family:Fraunces,Georgia,serif;font-weight:600}
+.app{max-width:1240px;margin:auto;background:var(--mist);border-radius:36px;display:grid;grid-template-columns:232px 1fr;overflow:hidden}
+aside{background:#fff;padding:32px 20px;display:flex;flex-direction:column;gap:6px}
+.logo{font-size:24px;margin:0 12px 28px}
+nav span{display:flex;justify-content:space-between;padding:12px 16px;border-radius:16px;color:var(--muted);font-weight:500}
+nav span.on{background:var(--lilac);color:var(--ink);font-weight:700}
+.me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--lilac);display:grid;place-items:center;font-weight:700;flex:none}
+main{padding:36px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:28px}
+h1{font-size:34px;line-height:1.2}
+h2{font-size:19px;margin-bottom:4px}
+p,small{color:var(--muted)}
+.btn{display:inline-block;border-radius:99px;padding:11px 22px;font-weight:600;background:var(--plum);color:#fff;border:1px solid var(--plum)}
+.btn.soft{background:transparent;color:var(--plum)}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}
+.card{background:#fff;border-radius:24px;padding:24px;box-shadow:var(--shadow)}
+.row{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #EFEDF5}
+.row:last-child{border:0}
+.row>div:nth-child(2){flex:1}
+.tag{border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;background:var(--lilac);white-space:nowrap}
+.blush{background:var(--blush)}.sage{background:var(--sage)}.honey{background:var(--honey)}
+.ev{border-radius:16px;background:var(--mist);padding:14px;margin-top:12px}
+.ev div{display:flex;justify-content:space-between;font-weight:600}
+.ev q{display:block;color:var(--muted);font-size:13px;margin-top:6px}
+.flow{grid-column:1/-1}
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:16px}
+.stages div{border-radius:16px;background:var(--lilac);padding:16px}
+.stages b{display:block;font:600 28px Fraunces,Georgia,serif}
+.stages div:last-child{background:var(--iris);color:#fff}
+@media(max-width:900px){body{padding:12px}.app,.grid{grid-template-columns:1fr}aside{display:none}main{padding:20px}.stages{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo">❀ Wisteria</div>
+    <nav><span class="on">Today</span><span>Jobs</span><span>Candidates <b class="tag blush">3</b></span><span>Interviews</span><span>Talent pool</span><span>Insights</span></nav>
+    <div class="me"><div class="av">AO</div><div><b>Ada Obi</b><br><small>Recruiter</small></div></div>
+  </aside>
+  <main>
+    <header>
+      <div><h1>Good morning, Ada.</h1><p>Three things need you today. Everything else can wait.</p></div>
+      <span class="btn">+ New job</span>
+    </header>
+    <div class="grid">
+      <section class="card">
+        <h2>Waiting to hear from you</h2><small>Candidate Care keeps your reply promises</small>
+        <div class="row"><div class="av">TM</div><div><b>Tara Mensah</b><br><small>Product Designer · applied 6 days ago</small></div><span class="tag blush">Reply due today</span></div>
+        <div class="row"><div class="av">LK</div><div><b>Lena Kovac</b><br><small>React Developer · interviewed Monday</small></div><span class="tag honey">Feedback missing</span></div>
+        <div class="row"><div class="av">JN</div><div><b>Jordan Nair</b><br><small>HR Associate · offer sent</small></div><span class="tag sage">Signed</span></div>
+      </section>
+      <section class="card">
+        <h2>Evidence Lens</h2><small>Lena Kovac · you decide, we show why</small>
+        <div class="ev"><div>React <span class="tag sage">✓ Found</span></div><q>Built a React design system used by four teams</q></div>
+        <div class="ev"><div>TypeScript <span class="tag honey">? Unclear</span></div><q>Listed under skills, no project mentioned</q></div>
+        <div class="ev"><div>3+ years <span class="tag sage">✓ Found</span></div><q>Frontend Engineer, 2022 to 2026</q></div>
+        <div style="margin-top:18px;display:flex;gap:10px"><span class="btn">Shortlist</span><span class="btn soft">Review CV</span></div>
+      </section>
+      <section class="card flow">
+        <h2>Senior React Developer</h2><small>Lagos · Hybrid · closes in 9 days</small>
+        <div class="stages"><div><b>48</b>Applied</div><div><b>21</b>Screening</div><div><b>9</b>Shortlisted</div><div><b>5</b>Interview</div><div><b>2</b>Final review</div><div><b>1</b>Offer</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
