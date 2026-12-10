@@ -1,3 +1,4 @@
+import { Features } from "@/components/marketing/features";
 import { Hero } from "@/components/marketing/hero";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Wisteria } from "@/components/marketing/wisteria";
@@ -11,6 +12,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         <Hero />
+        <Features />
       </main>
     </div>
   );
