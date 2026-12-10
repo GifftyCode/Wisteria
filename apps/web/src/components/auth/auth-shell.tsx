@@ -14,7 +14,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="m-auto w-full max-w-sm py-12">{children}</div>
       </main>
 
-      <aside className="relative isolate m-4 hidden flex-col justify-end overflow-hidden rounded-[2.5rem] bg-iris p-14 text-white lg:flex">
+      <aside className="sticky top-4 isolate m-4 hidden h-[calc(100vh-2rem)] flex-col self-start justify-end overflow-hidden rounded-[2.5rem] bg-iris p-14 text-white lg:flex">
         <Wisteria className="absolute left-0 top-0 -z-10 w-72 opacity-60" />
         <Wisteria className="absolute right-0 top-0 -z-10 w-72 -scale-x-100 opacity-60" />
         <p className="max-w-md text-balance font-display text-4xl font-semibold leading-tight">{authContent.aside.quote}</p>
