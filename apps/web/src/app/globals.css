@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* Design tokens: see docs/design/DESIGN.md */
+@theme inline {
+  --color-ink: #2a1a5e;
+  --color-iris: #33236d;
+  --color-plum: #62529d;
+  --color-lilac: #e9defc;
+  --color-mist: #f8f8fa;
+  --color-petal: #ffffff;
+  --color-muted: #6b6483;
+  --color-blush: #f6dde6;
+  --color-sage: #dcede4;
+  --color-honey: #fbebc8;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --radius-card: 1.5rem;
+  --shadow-soft: 0 10px 40px rgb(98 82 157 / 0.09);
+}
+
+body {
+  background: var(--color-mist);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-plum);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
