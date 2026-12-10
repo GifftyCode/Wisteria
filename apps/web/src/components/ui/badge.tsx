@@ -7,7 +7,9 @@ const tones = {
   honey: "bg-honey",
 };
 
-type BadgeProps = ComponentProps<"span"> & { tone?: keyof typeof tones };
+export type BadgeTone = keyof typeof tones;
+
+type BadgeProps = ComponentProps<"span"> & { tone?: BadgeTone };
 
 export function Badge({ tone = "lilac", className = "", ...props }: BadgeProps) {
   return (
