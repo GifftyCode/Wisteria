@@ -1,0 +1,32 @@
+import { Router } from "express";
+import type { Db } from "../../db/client.js";
+import { validate } from "../../http/validate.js";
+import { requireUser } from "../auth/require-user.js";
+import { requireMembership } from "./membership.js";
+import { createOrganisationSchema } from "./schemas.js";
+import { createOrganisation, listOrganisations } from "./service.js";
+
+export function organisationRoutes(db: Db) {
+  const router = Router();
+
+  router.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  router.use(requireUser(db));
+
+  router.get("/", async (_req, res) => {
+    res.json({ organisations: await listOrganisations(db, res.locals.user.id) });
+  });
+
+  router.post("/", async (req, res) => {
+    const input = validate(createOrganisationSchema, req.body);
+    res.status(201).json({ organisation: await createOrganisation(db, res.locals.user.id, input) });
+  });
+
+  router.get("/:slug", requireMembership(db), (_req, res) => {
+    res.json({ organisation: res.locals.organisation });
+  });
+
+  return router;
+}

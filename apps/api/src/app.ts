@@ -8,6 +8,7 @@ import { HttpError } from "./http/errors.js";
 import { sameOrigin } from "./http/same-origin.js";
 import { consoleMailer, type Mailer } from "./mail/mailer.js";
 import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
+import { organisationRoutes } from "./modules/organisations/routes.js";
 
 type AppOptions = { db: Db; mailer?: Mailer; authLimits?: AuthLimits };
 
@@ -32,6 +33,7 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(db, mailer, authLimits));
+  app.use("/organisations", organisationRoutes(db));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
