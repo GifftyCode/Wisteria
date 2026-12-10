@@ -2,7 +2,7 @@
 
 A calm, multi-tenant recruitment platform for businesses and agencies: from vacancy to hire to onboarding, with AI that shows its evidence and people who make the decisions.
 
-**Status:** planning. No application code yet.
+**Status:** in development (project scaffold).
 
 ## Documents
 
@@ -13,6 +13,25 @@ A calm, multi-tenant recruitment platform for businesses and agencies: from vaca
 | [Design preview](docs/design/preview.html) | Open in a browser to see the look |
 | [Original requirements](docs/requirements/AIRECRUIT.md) | The full brief ([.docx](docs/requirements/AIRECRUIT.docx)) |
 
-## Planned stack
+## Run it locally
+
+Needs Node 22+, pnpm 11 and Docker.
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env
+pnpm services:up   # PostgreSQL on 5433, Redis on 6380 (not used by the app yet)
+pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
+```
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `apps/web` | Next.js front end |
+| `apps/api` | Express API |
+| `docs` | Product, design and requirements |
+
+## Stack
 
 Next.js, React, TypeScript, Tailwind CSS · Node.js, Express · PostgreSQL, Redis, BullMQ · Docker, GitHub Actions
