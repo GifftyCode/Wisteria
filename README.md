@@ -32,6 +32,18 @@ pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
 | `apps/api` | Express API |
 | `docs` | Product, design and requirements |
 
+## Make it your own
+
+All paths are inside `apps/web/src`.
+
+| To change | Edit |
+|---|---|
+| Product name and tagline | `lib/brand.ts` |
+| Landing page text and sample data | `content/landing.ts` |
+| Section order, hidden sections, header links | `content/site.ts` |
+| Prices, plans, currencies, sign-up links | `lib/pricing.ts` |
+| Colours | `app/globals.css` |
+
 ## Stack
 
 Next.js, React, TypeScript, Tailwind CSS · Node.js, Express · PostgreSQL, Redis, BullMQ · Docker, GitHub Actions
