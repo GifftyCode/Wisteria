@@ -1,25 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { features } from "@/content/landing";
 import { FairReviewDemo } from "./fair-review-demo";
-
-const tasks = [
-  { text: "Reply to Tara about their application", tag: "Due today", tone: "blush" },
-  { text: "Add your notes on Monday’s interview", tag: "5 minutes", tone: "honey" },
-  { text: "Approve the offer for Jordan", tag: "Ready", tone: "sage" },
-] as const;
-
-const waiting = [
-  { name: "Tara Mensah", days: 6, promise: 7 },
-  { name: "Sam Idowu", days: 3, promise: 7 },
-  { name: "Priya Shah", days: 1, promise: 7 },
-];
-
-const journey = [
-  { step: "Application received", detail: "2 December", state: "done" },
-  { step: "Reviewed by the team", detail: "5 December", state: "done" },
-  { step: "Interview", detail: "You will hear from us by Friday", state: "now" },
-  { step: "Decision", detail: "Expected within two weeks", state: "next" },
-] as const;
+import { Section } from "./section";
 
 function FeatureCard({
   title,
@@ -44,23 +27,18 @@ function FeatureCard({
 }
 
 export function Features() {
-  return (
-    <section id="features" aria-labelledby="features-title" className="mx-auto max-w-6xl scroll-mt-8 px-6 pb-28">
-      <div className="mx-auto mb-14 max-w-2xl text-center">
-        <h2 id="features-title" className="text-balance font-display text-4xl font-semibold leading-tight sm:text-5xl">
-          Calm for your team. <span className="block italic text-plum">Kind to candidates.</span>
-        </h2>
-        <p className="mt-4 text-lg text-muted">Four quiet ideas that change how hiring feels.</p>
-      </div>
+  const { today, care, tracker, fairReview } = features;
 
+  return (
+    <Section id="features" title={features.title} accent={features.accent} text={features.text}>
       <div className="grid gap-6 lg:grid-cols-5">
         <FeatureCard
           className="lg:col-span-3"
-          title="Today, not a dashboard"
-          text="Open to a short list of what needs you now. The charts are there when you want them."
+          title={today.title}
+          text={today.text}
         >
           <ul className="space-y-2">
-            {tasks.map((task) => (
+            {today.tasks.map((task) => (
               <li key={task.text} className="flex items-center justify-between gap-3 rounded-2xl bg-mist px-4 py-3">
                 <span className="text-sm font-medium">{task.text}</span>
                 <Badge tone={task.tone} className="shrink-0">
@@ -73,20 +51,20 @@ export function Features() {
 
         <FeatureCard
           className="lg:col-span-2"
-          title="Candidate Care"
-          text="Set a reply promise once. You are nudged before anyone is left wondering."
+          title={care.title}
+          text={care.text}
         >
           <ul className="space-y-4">
-            {waiting.map((person) => (
+            {care.waiting.map((person) => (
               <li key={person.name} className="text-sm">
                 <div className="mb-1.5 flex justify-between gap-3">
                   <span className="font-semibold">{person.name}</span>
                   <span className="text-muted">
-                    day {person.days} of {person.promise}
+                    day {person.days} of {care.promiseDays}
                   </span>
                 </div>
                 <div className="h-2 rounded-full bg-lilac" aria-hidden="true">
-                  <div className="h-full rounded-full bg-plum" style={{ width: `${(person.days / person.promise) * 100}%` }} />
+                  <div className="h-full rounded-full bg-plum" style={{ width: `${Math.min(person.days / care.promiseDays, 1) * 100}%` }} />
                 </div>
               </li>
             ))}
@@ -95,11 +73,11 @@ export function Features() {
 
         <FeatureCard
           className="border border-plum/20 bg-linear-to-b from-lilac to-petal lg:col-span-2"
-          title="Open Door tracker"
-          text="Candidates see where they stand and when they will next hear from you."
+          title={tracker.title}
+          text={tracker.text}
         >
           <ol className="rounded-2xl bg-petal p-5">
-            {journey.map((item) => (
+            {tracker.journey.map((item) => (
               <li
                 key={item.step}
                 aria-current={item.state === "now" ? "step" : undefined}
@@ -123,12 +101,12 @@ export function Features() {
 
         <FeatureCard
           className="lg:col-span-3"
-          title="Fair Review"
-          text="One switch hides names and schools while you screen, so the work speaks first. Try it."
+          title={fairReview.title}
+          text={fairReview.text}
         >
           <FairReviewDemo />
         </FeatureCard>
       </div>
-    </section>
+    </Section>
   );
 }

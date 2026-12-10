@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { pricingSection } from "@/content/landing";
 import {
   annualMonthsCharged,
   currencies,
@@ -17,6 +18,7 @@ import {
   type Currency,
   type Plan,
 } from "@/lib/pricing";
+import { Section } from "./section";
 
 const subscribe = () => () => {};
 const localCurrency = () => currencyByTimeZone[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? defaultCurrency;
@@ -61,7 +63,7 @@ function PlanCard({ plan, currency, billing }: { plan: Plan; currency: Currency;
     <Card className={`flex flex-col ${plan.highlighted ? "border-2 border-plum bg-linear-to-b from-lilac to-petal to-40%" : ""}`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-display text-2xl font-semibold">{plan.name}</h3>
-        {plan.highlighted && <Badge tone="blush">Recommended</Badge>}
+        {plan.highlighted && <Badge tone="blush">{pricingSection.highlightLabel}</Badge>}
       </div>
       <p className="text-sm text-muted">{plan.audience}</p>
       <p className="mt-5 flex min-h-12 flex-wrap items-baseline gap-x-2">
@@ -103,14 +105,13 @@ export function Pricing() {
   const freeMonths = 12 - annualMonthsCharged;
 
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="mx-auto max-w-6xl scroll-mt-8 px-6 pb-28">
-      <div className="mx-auto mb-10 max-w-2xl text-center">
-        <h2 id="pricing-title" className="text-balance font-display text-4xl font-semibold leading-tight sm:text-5xl">
-          Simple plans <span className="block italic text-plum">that grow with you.</span>
-        </h2>
-        <p className="mt-4 text-lg text-muted">Pay in the currency that suits you. Change plans whenever you need to.</p>
-      </div>
-
+    <Section
+      id="pricing"
+      title={pricingSection.title}
+      accent={pricingSection.accent}
+      text={pricingSection.text}
+      headingClassName="mb-10"
+    >
       <div className="mb-10 flex flex-wrap items-center justify-center gap-3">
         <Choice<Billing>
           label="Billing period"
@@ -135,6 +136,6 @@ export function Pricing() {
           <PlanCard key={plan.name} plan={plan} currency={currency} billing={billing} />
         ))}
       </div>
-    </section>
+    </Section>
   );
 }

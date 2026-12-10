@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
+import { headerAction, navLinks, sections } from "@/content/site";
 import { Logo } from "./logo";
+
+// Written out in full so Tailwind can find the class names.
+const visibility = { sm: "hidden sm:inline-block", md: "hidden md:inline-block" };
 
 export function SiteHeader() {
   return (
@@ -9,17 +13,13 @@ export function SiteHeader() {
         <Logo />
       </Link>
       <nav aria-label="Main" className="flex items-center gap-2">
-        <a href="#features" className={buttonClasses("ghost", "hidden sm:inline-block")}>
-          Features
-        </a>
-        <a href="#how-it-works" className={buttonClasses("ghost", "hidden md:inline-block")}>
-          How it works
-        </a>
-        <a href="#pricing" className={buttonClasses("ghost", "hidden sm:inline-block")}>
-          Pricing
-        </a>
-        <a href="#evidence-lens" className={buttonClasses("secondary", "bg-petal/70 backdrop-blur")}>
-          See it work
+        {sections.map((id) => (
+          <a key={id} href={`#${id}`} className={buttonClasses("ghost", visibility[navLinks[id].showFrom])}>
+            {navLinks[id].label}
+          </a>
+        ))}
+        <a href={headerAction.href} className={buttonClasses("secondary", "bg-petal/70 backdrop-blur")}>
+          {headerAction.label}
         </a>
       </nav>
     </header>
