@@ -7,7 +7,8 @@ import { sessions, users } from "../src/db/schema.js";
 import { testDatabaseUrl } from "./database.js";
 
 const { db, pool } = createDb(testDatabaseUrl);
-const app = createApp({ db, authLimits: { login: 1000, register: 1000 } });
+const mailer = { send: async () => {} };
+const app = createApp({ db, mailer, authLimits: { login: 1000, register: 1000, email: 1000 } });
 afterAll(() => pool.end());
 
 const password = "a-long-safe-password";
@@ -108,7 +109,7 @@ describe("protection", () => {
   });
 
   it("slows down repeated failed sign-ins", async () => {
-    const limited = createApp({ db, authLimits: { login: 2, register: 5 } });
+    const limited = createApp({ db, mailer, authLimits: { login: 2, register: 5, email: 5 } });
     const attempt = () => request(limited).post("/auth/login").send({ email: "x@example.com", password: "wrong" });
 
     expect((await attempt()).status).toBe(401);
@@ -117,7 +118,7 @@ describe("protection", () => {
   });
 
   it("does not lock out other accounts when one is being guessed", async () => {
-    const limited = createApp({ db, authLimits: { login: 2, register: 5 } });
+    const limited = createApp({ db, mailer, authLimits: { login: 2, register: 5, email: 5 } });
     const attempt = (email: string) => request(limited).post("/auth/login").send({ email, password: "wrong" });
 
     await attempt("target@example.com");
