@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { Blossom } from "@/components/marketing/blossom";
 import { Logo } from "@/components/marketing/logo";
 import { Card } from "@/components/ui/card";
@@ -21,6 +22,7 @@ export default async function TodayPage() {
       <main className="py-10">
         <h1 className="text-balance font-display text-4xl font-semibold">Welcome, {user.name.split(" ")[0]}.</h1>
         <p className="mt-2 text-muted">Signed in as {user.email}</p>
+        {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
         <Card className="mt-10 flex flex-col items-center gap-3 py-16 text-center">
           <Blossom className="size-14" />
           <h2 className="font-display text-2xl font-semibold">Nothing needs you yet</h2>

@@ -57,6 +57,13 @@ export function AuthForm({ mode }: { mode: "signup" | "login" }) {
           hint={signup ? "At least 10 characters. A short sentence works well." : undefined}
           error={fieldError("password")}
         />
+        {!signup && (
+          <p className="text-right text-sm">
+            <Link href={authContent.forgotLink.href} className="font-semibold text-plum underline-offset-4 hover:underline">
+              {authContent.forgotLink.label}
+            </Link>
+          </p>
+        )}
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? content.pending : content.action}
         </Button>
