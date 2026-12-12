@@ -101,3 +101,24 @@ export const organisationMembers = pgTable(
     index("organisation_members_user_id_idx").on(table.userId),
   ],
 );
+
+/** A pending invitation. The row is removed once it is accepted or cancelled. */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: memberRole("role").notNull(),
+    invitedBy: uuid("invited_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt,
+  },
+  // Inviting the same address again replaces the earlier invitation.
+  (table) => [uniqueIndex("invitations_organisation_email_unique").on(table.organisationId, table.email)],
+);

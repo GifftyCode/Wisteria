@@ -1,12 +1,14 @@
 import { Router } from "express";
 import type { Db } from "../../db/client.js";
+import type { Mailer } from "../../mail/mailer.js";
 import { validate } from "../../http/validate.js";
 import { requireUser } from "../auth/require-user.js";
 import { requireMembership } from "./membership.js";
 import { createOrganisationSchema } from "./schemas.js";
 import { createOrganisation, listOrganisations } from "./service.js";
+import { teamRoutes } from "./team-routes.js";
 
-export function organisationRoutes(db: Db) {
+export function organisationRoutes(db: Db, mailer: Mailer, inviteLimit: number) {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -27,6 +29,8 @@ export function organisationRoutes(db: Db) {
   router.get("/:slug", requireMembership(db), (_req, res) => {
     res.json({ organisation: res.locals.organisation });
   });
+
+  router.use("/:slug", requireMembership(db), teamRoutes(db, mailer, inviteLimit));
 
   return router;
 }

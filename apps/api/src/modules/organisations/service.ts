@@ -5,6 +5,7 @@ import type { Db } from "../../db/client.js";
 import { isUniqueViolation } from "../../db/errors.js";
 import { organisationMembers, organisations, users } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
+import { permissionsFor } from "./permissions.js";
 import type { createOrganisationSchema } from "./schemas.js";
 
 export const maxOwnedOrganisations = 10;
@@ -41,11 +42,16 @@ const membershipsOf = (db: Db, userId: string, slug?: string) =>
     .where(and(eq(organisationMembers.userId, userId), slug === undefined ? undefined : eq(organisations.slug, slug)))
     .orderBy(asc(organisationMembers.createdAt));
 
-export const listOrganisations = (db: Db, userId: string) => membershipsOf(db, userId);
+const withPermissions = <T extends { role: Parameters<typeof permissionsFor>[0] }>(organisation: T) => ({
+  ...organisation,
+  permissions: permissionsFor(organisation.role),
+});
+
+export const listOrganisations = async (db: Db, userId: string) => (await membershipsOf(db, userId)).map(withPermissions);
 
 export async function findOrganisation(db: Db, userId: string, slug: string) {
   const [organisation] = await membershipsOf(db, userId, slug);
-  return organisation ?? null;
+  return organisation ? withPermissions(organisation) : null;
 }
 
 export async function createOrganisation(db: Db, userId: string, input: z.output<typeof createOrganisationSchema>) {

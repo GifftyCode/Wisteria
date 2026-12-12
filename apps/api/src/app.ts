@@ -8,14 +8,16 @@ import { HttpError } from "./http/errors.js";
 import { sameOrigin } from "./http/same-origin.js";
 import { consoleMailer, type Mailer } from "./mail/mailer.js";
 import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
+import { invitationRoutes } from "./modules/organisations/invitation-routes.js";
 import { organisationRoutes } from "./modules/organisations/routes.js";
 
-type AppOptions = { db: Db; mailer?: Mailer; authLimits?: AuthLimits };
+type AppOptions = { db: Db; mailer?: Mailer; authLimits?: AuthLimits; inviteLimit?: number };
 
 export function createApp({
   db,
   mailer = consoleMailer(env.NODE_ENV === "production"),
   authLimits = { login: 10, register: 20, email: 3 },
+  inviteLimit = 30,
 }: AppOptions) {
   const app = express();
 
@@ -33,7 +35,8 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(db, mailer, authLimits));
-  app.use("/organisations", organisationRoutes(db));
+  app.use("/organisations", organisationRoutes(db, mailer, inviteLimit));
+  app.use("/invitations", invitationRoutes(db));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
