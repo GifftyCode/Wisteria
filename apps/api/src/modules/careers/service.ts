@@ -1,0 +1,63 @@
+import { and, desc, eq, gte, isNull, or } from "drizzle-orm";
+import type { Db } from "../../db/client.js";
+import { jobs, organisations } from "../../db/schema.js";
+import { HttpError } from "../../http/errors.js";
+import { todayIn } from "../../http/formats.js";
+
+// Everything here is public. Columns are listed one by one so new private fields never leak by default.
+const publicJobColumns = {
+  id: jobs.id,
+  title: jobs.title,
+  department: jobs.department,
+  employmentType: jobs.employmentType,
+  workArrangement: jobs.workArrangement,
+  experienceLevel: jobs.experienceLevel,
+  country: jobs.country,
+  city: jobs.city,
+  salaryMin: jobs.salaryMin,
+  salaryMax: jobs.salaryMax,
+  currency: jobs.currency,
+  salaryPeriod: jobs.salaryPeriod,
+  description: jobs.description,
+  requirements: jobs.requirements,
+  positions: jobs.positions,
+  closesOn: jobs.closesOn,
+  publishedAt: jobs.publishedAt,
+};
+
+async function findCompany(db: Db, slug: string) {
+  const [company] = await db.select().from(organisations).where(eq(organisations.slug, slug));
+  if (!company) throw new HttpError(404, "Not found");
+  return company;
+}
+
+/** Published, and not past its closing date where the company is. */
+const openJobs = (company: { id: string; timeZone: string }) =>
+  and(
+    eq(jobs.organisationId, company.id),
+    eq(jobs.status, "published"),
+    or(isNull(jobs.closesOn), gte(jobs.closesOn, todayIn(company.timeZone))),
+  );
+
+const publicCompany = ({ name, slug, industry, country }: Awaited<ReturnType<typeof findCompany>>) => ({
+  name,
+  slug,
+  industry,
+  country,
+});
+
+export async function careersPage(db: Db, slug: string) {
+  const company = await findCompany(db, slug);
+  const open = await db.select(publicJobColumns).from(jobs).where(openJobs(company)).orderBy(desc(jobs.publishedAt));
+  return { company: publicCompany(company), jobs: open };
+}
+
+export async function careersJob(db: Db, slug: string, jobId: string) {
+  const company = await findCompany(db, slug);
+  const [job] = await db
+    .select(publicJobColumns)
+    .from(jobs)
+    .where(and(openJobs(company), eq(jobs.id, jobId)));
+  if (!job) throw new HttpError(404, "Not found");
+  return { company: publicCompany(company), job };
+}

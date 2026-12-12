@@ -8,6 +8,7 @@ import { HttpError } from "./http/errors.js";
 import { sameOrigin } from "./http/same-origin.js";
 import { consoleMailer, type Mailer } from "./mail/mailer.js";
 import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
+import { careersRoutes } from "./modules/careers/routes.js";
 import { invitationRoutes } from "./modules/organisations/invitation-routes.js";
 import { organisationRoutes } from "./modules/organisations/routes.js";
 
@@ -37,6 +38,7 @@ export function createApp({
   app.use("/auth", authRoutes(db, mailer, authLimits));
   app.use("/organisations", organisationRoutes(db, mailer, inviteLimit));
   app.use("/invitations", invitationRoutes(db));
+  app.use("/careers", careersRoutes(db));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
