@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { Blossom } from "@/components/marketing/blossom";
+import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser, getWorkspace } from "@/lib/session";
 
@@ -24,8 +26,13 @@ export default async function TodayPage() {
         <Blossom className="size-14" />
         <h2 className="font-display text-2xl font-semibold">Nothing needs you yet</h2>
         <p className="max-w-sm text-muted">
-          Your workspace is ready. Your daily list will appear here once you post a job.
+          Your workspace is ready. Your daily list will grow as candidates apply.
         </p>
+        {current.permissions.includes("jobs:manage") && (
+          <Link href="/jobs/new" className={buttonClasses("primary", "mt-3")}>
+            Open a role
+          </Link>
+        )}
       </Card>
     </>
   );

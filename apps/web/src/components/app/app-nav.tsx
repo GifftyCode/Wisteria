@@ -7,6 +7,7 @@ import { rememberWorkspace } from "@/lib/workspace";
 
 const pages = [
   { label: "Today", href: "/today" },
+  { label: "Jobs", href: "/jobs" },
   { label: "Team", href: "/team" },
 ];
 
@@ -19,8 +20,8 @@ export function AppNav() {
         <Link
           key={page.href}
           href={page.href}
-          aria-current={pathname === page.href ? "page" : undefined}
-          className={buttonClasses("ghost", "aria-[current=page]:bg-lilac aria-[current=page]:text-ink")}
+          aria-current={pathname === page.href || pathname.startsWith(`${page.href}/`) ? "page" : undefined}
+          className={buttonClasses("ghost", "max-sm:px-3 aria-[current=page]:bg-lilac aria-[current=page]:text-ink")}
         >
           {page.label}
         </Link>
@@ -31,6 +32,7 @@ export function AppNav() {
 
 export function WorkspaceSwitcher({ current, options }: { current: string; options: { slug: string; name: string }[] }) {
   const router = useRouter();
+  const pathname = usePathname();
 
   if (options.length < 2) return <span className="truncate text-sm font-semibold">{options[0]?.name}</span>;
 
@@ -40,6 +42,8 @@ export function WorkspaceSwitcher({ current, options }: { current: string; optio
       value={current}
       onChange={(event) => {
         rememberWorkspace(event.target.value);
+        // A single job belongs to the old company, so go back to the list.
+        if (pathname.startsWith("/jobs/")) router.push("/jobs");
         router.refresh();
       }}
       className="max-w-48 truncate rounded-full border border-lilac bg-petal px-3 py-2 text-sm font-semibold"

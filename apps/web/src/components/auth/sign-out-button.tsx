@@ -29,7 +29,7 @@ export function SignOutButton() {
           Could not sign out. Try again.
         </span>
       )}
-      <Button variant="secondary" onClick={signOut} disabled={pending}>
+      <Button variant="secondary" className="whitespace-nowrap max-sm:px-4" onClick={signOut} disabled={pending}>
         Sign out
       </Button>
     </div>

@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { JobActions } from "@/components/jobs/job-actions";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { employmentTypes, experienceLevels, jobStatuses, workArrangements } from "@/content/jobs";
+import { formatDate, formatPlace, formatSalary } from "@/lib/job-format";
+import { getJob, getWorkspace } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Job" };
+
+export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
+  const { current } = await getWorkspace();
+  if (!current) redirect("/onboarding");
+  const job = await getJob(current.slug, (await params).id);
+  if (!job) notFound();
+
+  const facts = [
+    ["Pay", formatSalary(job)],
+    ["Location", [formatPlace(job), workArrangements[job.workArrangement]].filter(Boolean).join(" · ")],
+    ["Type", `${employmentTypes[job.employmentType]} · ${experienceLevels[job.experienceLevel]}`],
+    ["Positions", String(job.positions)],
+    ["Closes", job.closesOn ? formatDate(job.closesOn) : "No closing date"],
+  ];
+
+  return (
+    <div className="space-y-6">
+      <Link href="/jobs" className="text-sm font-semibold text-plum hover:underline">
+        ← All jobs
+      </Link>
+      <div>
+        <Badge tone={jobStatuses[job.status].tone}>{jobStatuses[job.status].label}</Badge>
+        <h1 className="mt-3 text-balance font-display text-4xl font-semibold">{job.title}</h1>
+        {job.department && <p className="mt-1 text-muted">{job.department}</p>}
+      </div>
+
+      {current.permissions.includes("jobs:manage") && <JobActions key={job.status} slug={current.slug} job={job} />}
+
+      <Card>
+        <dl className="grid gap-5 sm:grid-cols-2">
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 font-display text-xl font-semibold">About the role</h2>
+        <p className="whitespace-pre-line leading-relaxed">{job.description || "No description yet."}</p>
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 font-display text-xl font-semibold">Requirements</h2>
+        {job.requirements.length === 0 ? (
+          <p>None listed yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {job.requirements.map((requirement) => (
+              <li key={requirement} className="rounded-2xl bg-mist px-4 py-3 text-sm font-medium">
+                {requirement}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
