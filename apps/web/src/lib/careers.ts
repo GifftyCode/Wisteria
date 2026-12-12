@@ -19,7 +19,7 @@ export const getCareersPage = cache((slug: string) =>
 );
 
 export const getCareersJob = cache((slug: string, id: string) =>
-  getPublic<{ company: Company; job: PublicJob }>(
+  getPublic<{ company: Company; job: PublicJob; consentText: string }>(
     `/careers/${encodeURIComponent(slug)}/jobs/${encodeURIComponent(id)}`,
   ),
 );

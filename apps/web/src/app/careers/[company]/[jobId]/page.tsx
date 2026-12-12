@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CareersShell } from "@/components/careers/careers-shell";
+import { ApplyForm } from "@/components/careers/apply-form";
 import { ShareLinks } from "@/components/careers/share-links";
-import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { careers } from "@/content/careers";
 import { employmentTypes, experienceLevels, workArrangements } from "@/content/jobs";
@@ -29,7 +30,7 @@ export default async function PublicJobPage({ params }: Props) {
   const { company: slug, jobId } = await params;
   const found = await getCareersJob(slug, jobId);
   if (!found) notFound();
-  const { company, job } = found;
+  const { company, job, consentText } = found;
 
   const facts = [
     ["Pay", formatSalary(job)],
@@ -46,6 +47,9 @@ export default async function PublicJobPage({ params }: Props) {
       </Link>
       <h1 className="mt-3 text-balance font-display text-4xl font-semibold">{job.title}</h1>
       {job.department && <p className="mt-1 text-muted">{job.department}</p>}
+      <a href="#apply" className={buttonClasses("primary", "mt-5")}>
+        {careers.applyLink}
+      </a>
 
       <div className="mt-8 space-y-6">
         <Card>
@@ -72,13 +76,14 @@ export default async function PublicJobPage({ params }: Props) {
             ))}
           </ul>
         </Card>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <Button disabled>{careers.applyLabel}</Button>
-            <p className="mt-2 text-sm text-muted">{careers.applyNote}</p>
-          </div>
-          <ShareLinks url={`${siteUrl}/careers/${company.slug}/${job.id}`} title={`${job.title} at ${company.name}`} />
+        <div id="apply" className="scroll-mt-6">
+          <ApplyForm
+            path={`/careers/${company.slug}/jobs/${job.id}/apply`}
+            company={company.name}
+            consentText={consentText}
+          />
         </div>
+        <ShareLinks url={`${siteUrl}/careers/${company.slug}/${job.id}`} title={`${job.title} at ${company.name}`} />
       </div>
     </CareersShell>
   );
