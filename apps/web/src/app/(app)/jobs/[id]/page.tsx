@@ -33,6 +33,15 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         <Badge tone={jobStatuses[job.status].tone}>{jobStatuses[job.status].label}</Badge>
         <h1 className="mt-3 text-balance font-display text-4xl font-semibold">{job.title}</h1>
         {job.department && <p className="mt-1 text-muted">{job.department}</p>}
+        {job.status === "published" && (
+          <a
+            href={`/careers/${current.slug}/${job.id}`}
+            target="_blank"
+            className="mt-2 inline-block text-sm font-semibold text-plum underline underline-offset-4"
+          >
+            View public page
+          </a>
+        )}
       </div>
 
       {current.permissions.includes("jobs:manage") && <JobActions key={job.status} slug={current.slug} job={job} />}

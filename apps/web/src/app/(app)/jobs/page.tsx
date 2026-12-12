@@ -23,7 +23,12 @@ export default async function JobsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-semibold">Jobs</h1>
-          <p className="mt-2 text-muted">Roles at {current.name}.</p>
+          <p className="mt-2 text-muted">
+            Roles at {current.name}.{" "}
+            <a href={`/careers/${current.slug}`} target="_blank" className="font-semibold text-plum underline underline-offset-4">
+              View careers page
+            </a>
+          </p>
         </div>
         {canManage && (
           <Link href="/jobs/new" className={buttonClasses("primary")}>
