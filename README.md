@@ -37,6 +37,10 @@ The web app forwards `/api` to the API but does not pass on the visitor's addres
 `/api` to the API at your load balancer or reverse proxy, have it set `X-Forwarded-For`, and set
 `TRUST_PROXY` to the number of proxies. Otherwise sign-up and sign-in limits are shared by all visitors.
 
+Also set `SITE_URL` (web) to your public address, connect a real email provider, and back up
+uploaded CVs (`UPLOAD_DIR`, by default `apps/api/uploads`). They are stored on local disk and are not
+virus scanned, so move to cloud storage with scanning before running more than one server.
+
 ## Layout
 
 | Path | Contents |
