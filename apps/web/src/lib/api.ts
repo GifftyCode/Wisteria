@@ -7,7 +7,7 @@ const unreachable = "We could not reach the server. Please try again.";
 /** Calls the API from the browser. */
 export async function request<T = null>(
   path: string,
-  method: "GET" | "POST" | "PATCH" | "DELETE" = "GET",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
   body?: unknown,
 ): Promise<ApiResult<T>> {
   const failed = (message: string, fields: ApiError["fields"] = {}) => ({ data: null, error: { message, fields } });

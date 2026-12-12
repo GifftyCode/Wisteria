@@ -14,15 +14,36 @@ export type Organisation = {
   currency: string;
   timeZone: string;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
-  permissions: ("members:read" | "members:manage" | "owners:manage")[];
+  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage")[];
+};
+
+export type Job = {
+  id: string;
+  title: string;
+  department: string | null;
+  employmentType: "full_time" | "part_time" | "contract" | "internship" | "temporary" | "freelance";
+  workArrangement: "on_site" | "remote" | "hybrid";
+  experienceLevel: "entry" | "mid" | "senior" | "lead";
+  country: string | null;
+  city: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string;
+  salaryPeriod: "month" | "year";
+  description: string;
+  requirements: string[];
+  positions: number;
+  closesOn: string | null;
+  status: "draft" | "published" | "closed";
+  publishedAt: string | null;
 };
 
 export type Member = { userId: string; name: string; email: string; role: Organisation["role"] };
 
 export type Invitation = { id: string; email: string; role: Organisation["role"]; expiresAt: string };
 
-/** GETs from the API as the visitor. Null means they are not signed in. */
-async function getAsVisitor<T>(path: string): Promise<T | null> {
+/** GETs from the API as the visitor. Null means not signed in, or (with `missingIsNull`) not found. */
+async function getAsVisitor<T>(path: string, { missingIsNull = false } = {}): Promise<T | null> {
   const session = (await cookies()).get("session");
   if (!session) return null;
 
@@ -30,7 +51,7 @@ async function getAsVisitor<T>(path: string): Promise<T | null> {
     headers: { cookie: `session=${encodeURIComponent(session.value)}` },
     cache: "no-store",
   });
-  if (res.status === 401) return null;
+  if (res.status === 401 || (missingIsNull && res.status === 404)) return null;
   if (!res.ok) throw new Error(`Request to ${path} failed (${res.status})`);
   return (await res.json()) as T;
 }
@@ -58,4 +79,13 @@ export async function getMembers(slug: string) {
 
 export async function getInvitations(slug: string) {
   return (await getAsVisitor<{ invitations: Invitation[] }>(`/organisations/${slug}/invitations`))?.invitations ?? [];
+}
+
+export async function getJobs(slug: string) {
+  return (await getAsVisitor<{ jobs: Job[] }>(`/organisations/${slug}/jobs`))?.jobs ?? [];
+}
+
+export async function getJob(slug: string, id: string) {
+  const path = `/organisations/${slug}/jobs/${encodeURIComponent(id)}`;
+  return (await getAsVisitor<{ job: Job }>(path, { missingIsNull: true }))?.job ?? null;
 }

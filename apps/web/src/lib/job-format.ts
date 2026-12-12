@@ -1,0 +1,30 @@
+import { salaryPeriods } from "../content/jobs";
+import type { Job } from "./session";
+
+type Salary = Pick<Job, "salaryMin" | "salaryMax" | "currency" | "salaryPeriod">;
+
+export function formatSalary({ salaryMin, salaryMax, currency, salaryPeriod }: Salary) {
+  if (salaryMin === null && salaryMax === null) return "Salary not stated";
+
+  const money = new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: 0,
+  });
+  const period = salaryPeriods[salaryPeriod];
+
+  if (salaryMin === null) return `Up to ${money.format(salaryMax!)} ${period}`;
+  if (salaryMax === null) return `From ${money.format(salaryMin)} ${period}`;
+  if (salaryMin === salaryMax) return `${money.format(salaryMin)} ${period}`;
+  return `${money.format(salaryMin)} to ${money.format(salaryMax)} ${period}`;
+}
+
+/** A calendar date such as 2026-12-31, which must not shift with the viewer's time zone. */
+export const formatDate = (date: string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+export function formatPlace({ city, country }: Pick<Job, "city" | "country">) {
+  const countryName = country ? new Intl.DisplayNames(["en"], { type: "region" }).of(country) : null;
+  return [city, countryName].filter(Boolean).join(", ");
+}
