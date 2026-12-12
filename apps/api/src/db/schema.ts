@@ -170,3 +170,65 @@ export const jobs = pgTable(
   },
   (table) => [index("jobs_organisation_id_idx").on(table.organisationId, table.createdAt)],
 );
+
+export const applicationStage = pgEnum("application_stage", [
+  "applied",
+  "screening",
+  "shortlisted",
+  "assessment",
+  "interview",
+  "final_review",
+  "offer",
+  "hired",
+  "rejected",
+  "withdrawn",
+  "on_hold",
+]);
+
+/** One person, as one company knows them. Another company has its own separate record. */
+export const candidates = pgTable(
+  "candidates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    createdAt,
+  },
+  (table) => [uniqueIndex("candidates_organisation_email_unique").on(table.organisationId, table.email)],
+);
+
+export const applications = pgTable(
+  "applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    candidateId: uuid("candidate_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    // What the person typed for this application, kept as submitted.
+    name: text("name").notNull(),
+    phone: text("phone"),
+    link: text("link"),
+    coverLetter: text("cover_letter"),
+    cvKey: text("cv_key").notNull(),
+    cvName: text("cv_name").notNull(),
+    cvType: text("cv_type").notNull(),
+    cvSize: integer("cv_size").notNull(),
+    /** The exact words the candidate agreed to, and when. */
+    consentText: text("consent_text").notNull(),
+    consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
+    stage: applicationStage("stage").notNull().default("applied"),
+    createdAt,
+  },
+  (table) => [
+    uniqueIndex("applications_job_candidate_unique").on(table.jobId, table.candidateId),
+    index("applications_organisation_id_idx").on(table.organisationId, table.createdAt),
+  ],
+);
