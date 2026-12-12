@@ -4,15 +4,17 @@ import { HttpError } from "../../http/errors.js";
 
 export type Role = (typeof memberRole.enumValues)[number];
 
-export type Permission = "members:read" | "members:manage" | "owners:manage";
+export type Permission = "members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage";
+
+const everyone = ["members:read", "jobs:read"] as const;
 
 /** What each role may do. This is the only place that decides. */
 const rolePermissions: Record<Role, readonly Permission[]> = {
-  owner: ["members:read", "members:manage", "owners:manage"],
-  hr_admin: ["members:read", "members:manage"],
-  recruiter: ["members:read"],
-  hiring_manager: ["members:read"],
-  interviewer: ["members:read"],
+  owner: [...everyone, "members:manage", "owners:manage", "jobs:manage"],
+  hr_admin: [...everyone, "members:manage", "jobs:manage"],
+  recruiter: [...everyone, "jobs:manage"],
+  hiring_manager: everyone,
+  interviewer: everyone,
 };
 
 export const permissionsFor = (role: Role) => rolePermissions[role];
