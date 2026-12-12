@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -121,4 +121,52 @@ export const invitations = pgTable(
   },
   // Inviting the same address again replaces the earlier invitation.
   (table) => [uniqueIndex("invitations_organisation_email_unique").on(table.organisationId, table.email)],
+);
+
+export const jobStatus = pgEnum("job_status", ["draft", "published", "closed"]);
+export const employmentType = pgEnum("employment_type", [
+  "full_time",
+  "part_time",
+  "contract",
+  "internship",
+  "temporary",
+  "freelance",
+]);
+export const workArrangement = pgEnum("work_arrangement", ["on_site", "remote", "hybrid"]);
+export const experienceLevel = pgEnum("experience_level", ["entry", "mid", "senior", "lead"]);
+export const salaryPeriod = pgEnum("salary_period", ["month", "year"]);
+
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    department: text("department"),
+    employmentType: employmentType("employment_type").notNull(),
+    workArrangement: workArrangement("work_arrangement").notNull(),
+    experienceLevel: experienceLevel("experience_level").notNull(),
+    country: text("country"),
+    city: text("city"),
+    salaryMin: bigint("salary_min", { mode: "number" }),
+    salaryMax: bigint("salary_max", { mode: "number" }),
+    currency: text("currency").notNull(),
+    salaryPeriod: salaryPeriod("salary_period").notNull(),
+    description: text("description").notNull(),
+    /** One entry per requirement, so each can later be matched against a CV. */
+    requirements: text("requirements").array().notNull(),
+    positions: integer("positions").notNull(),
+    closesOn: date("closes_on"),
+    status: jobStatus("status").notNull().default("draft"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt,
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("jobs_organisation_id_idx").on(table.organisationId, table.createdAt)],
 );
