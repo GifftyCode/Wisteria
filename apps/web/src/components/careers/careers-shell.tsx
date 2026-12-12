@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { Blossom } from "@/components/marketing/blossom";
+import { brand } from "@/lib/brand";
+import type { Company } from "@/lib/careers";
+
+/** The company's name leads; the product only signs the footer. */
+export function CareersShell({ company, children }: { company: Company; children: React.ReactNode }) {
+  return (
+    <div className="relative isolate flex min-h-screen flex-col">
+      <div className="absolute inset-x-0 top-0 -z-10 h-80 bg-linear-to-b from-lilac to-transparent" />
+      <header className="mx-auto w-full max-w-4xl px-6 py-6">
+        <Link href={`/careers/${company.slug}`} className="inline-block rounded-full font-display text-2xl font-semibold">
+          {company.name}
+        </Link>
+      </header>
+      <main className="mx-auto w-full max-w-4xl grow px-6 pb-20 pt-6">{children}</main>
+      <footer className="pb-8">
+        <Link href="/" className="mx-auto flex w-fit items-center gap-2 text-xs text-muted hover:text-plum">
+          <Blossom className="size-4" />
+          Hiring with {brand.name}
+        </Link>
+      </footer>
+    </div>
+  );
+}
