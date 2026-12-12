@@ -61,6 +61,7 @@ describe("public careers page", () => {
   it("never includes private fields", async () => {
     const res = await visitor().get(`/careers/${slug}/jobs/${ids["Open role"]}`).expect(200);
     const fields = Object.keys(res.body.job);
+    expect(res.body.consentText).toContain("Public Co");
 
     for (const secret of ["status", "createdBy", "organisationId", "createdAt", "updatedAt"]) {
       expect(fields).not.toContain(secret);
