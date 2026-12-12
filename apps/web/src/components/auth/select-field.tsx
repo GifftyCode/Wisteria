@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { Chevron } from "@/components/ui/chevron";
 
 type SelectFieldProps = ComponentProps<"select"> & {
   label: string;
@@ -34,9 +35,7 @@ export function SelectField({ label, name, options, placeholder, error, ...props
             </option>
           ))}
         </select>
-        <svg viewBox="0 0 12 8" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 w-3 -translate-y-1/2 fill-none stroke-plum stroke-2">
-          <path d="M1 1.5 6 6.5l5-5" />
-        </svg>
+        <Chevron />
       </div>
       {error && (
         <p id={`${name}-note`} className="mt-1.5 text-sm text-[#a33b62]">
