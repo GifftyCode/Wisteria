@@ -1,6 +1,8 @@
 import { Router } from "express";
 import type { Db } from "../../db/client.js";
 import type { Mailer } from "../../mail/mailer.js";
+import type { Storage } from "../../storage/storage.js";
+import { applicationRoutes } from "../applications/routes.js";
 import { validate } from "../../http/validate.js";
 import { jobRoutes } from "../jobs/routes.js";
 import { requireUser } from "../auth/require-user.js";
@@ -9,7 +11,7 @@ import { createOrganisationSchema } from "./schemas.js";
 import { createOrganisation, listOrganisations } from "./service.js";
 import { teamRoutes } from "./team-routes.js";
 
-export function organisationRoutes(db: Db, mailer: Mailer, inviteLimit: number) {
+export function organisationRoutes(db: Db, mailer: Mailer, storage: Storage, inviteLimit: number) {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -35,6 +37,7 @@ export function organisationRoutes(db: Db, mailer: Mailer, inviteLimit: number) 
   router.use("/:slug", requireMembership(db));
   router.use("/:slug", teamRoutes(db, mailer, inviteLimit));
   router.use("/:slug/jobs", jobRoutes(db));
+  router.use("/:slug/applications", applicationRoutes(db, storage));
 
   return router;
 }

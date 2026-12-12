@@ -7,18 +7,30 @@ import { env } from "./env.js";
 import { HttpError } from "./http/errors.js";
 import { sameOrigin } from "./http/same-origin.js";
 import { consoleMailer, type Mailer } from "./mail/mailer.js";
+import { applyRoutes } from "./modules/applications/apply-routes.js";
 import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
 import { careersRoutes } from "./modules/careers/routes.js";
 import { invitationRoutes } from "./modules/organisations/invitation-routes.js";
 import { organisationRoutes } from "./modules/organisations/routes.js";
+import { localStorage, type Storage } from "./storage/storage.js";
 
-type AppOptions = { db: Db; mailer?: Mailer; authLimits?: AuthLimits; inviteLimit?: number };
+type AppOptions = {
+  db: Db;
+  mailer?: Mailer;
+  storage?: Storage;
+  authLimits?: AuthLimits;
+  inviteLimit?: number;
+  /** Applications one person may send from one address each hour. */
+  applyLimit?: number;
+};
 
 export function createApp({
   db,
   mailer = consoleMailer(env.NODE_ENV === "production"),
   authLimits = { login: 10, register: 20, email: 3 },
   inviteLimit = 30,
+  storage = localStorage(env.UPLOAD_DIR),
+  applyLimit = 5,
 }: AppOptions) {
   const app = express();
 
@@ -36,8 +48,9 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(db, mailer, authLimits));
-  app.use("/organisations", organisationRoutes(db, mailer, inviteLimit));
+  app.use("/organisations", organisationRoutes(db, mailer, storage, inviteLimit));
   app.use("/invitations", invitationRoutes(db));
+  app.use("/careers/:slug/jobs/:jobId/apply", applyRoutes(db, storage, mailer, applyLimit));
   app.use("/careers", careersRoutes(db));
 
   app.use((_req, res) => {

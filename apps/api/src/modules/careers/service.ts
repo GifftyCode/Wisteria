@@ -3,6 +3,7 @@ import type { Db } from "../../db/client.js";
 import { jobs, organisations } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { todayIn } from "../../http/formats.js";
+import { consentText } from "../applications/consent.js";
 
 // Everything here is public. Columns are listed one by one so new private fields never leak by default.
 const publicJobColumns = {
@@ -52,12 +53,18 @@ export async function careersPage(db: Db, slug: string) {
   return { company: publicCompany(company), jobs: open };
 }
 
-export async function careersJob(db: Db, slug: string, jobId: string) {
+/** An open role, with the company it belongs to. Anything else is "not found". */
+export async function findOpenJob(db: Db, slug: string, jobId: string) {
   const company = await findCompany(db, slug);
   const [job] = await db
     .select(publicJobColumns)
     .from(jobs)
     .where(and(openJobs(company), eq(jobs.id, jobId)));
   if (!job) throw new HttpError(404, "Not found");
-  return { company: publicCompany(company), job };
+  return { company, job };
+}
+
+export async function careersJob(db: Db, slug: string, jobId: string) {
+  const { company, job } = await findOpenJob(db, slug, jobId);
+  return { company: publicCompany(company), job, consentText: consentText(company.name) };
 }
