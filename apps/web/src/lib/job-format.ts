@@ -28,3 +28,7 @@ export function formatPlace({ city, country }: Pick<Job, "city" | "country">) {
   const countryName = country ? new Intl.DisplayNames(["en"], { type: "region" }).of(country) : null;
   return [city, countryName].filter(Boolean).join(", ");
 }
+
+/** The day something happened, from a full timestamp. */
+export const formatMoment = (timestamp: string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(timestamp));

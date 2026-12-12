@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ApplicationList } from "@/components/candidates/application-list";
 import { JobActions } from "@/components/jobs/job-actions";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { employmentTypes, experienceLevels, jobStatuses, workArrangements } from "@/content/jobs";
 import { formatDate, formatPlace, formatSalary } from "@/lib/job-format";
-import { getJob, getWorkspace } from "@/lib/session";
+import { getApplications, getJob, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Job" };
 
@@ -15,6 +16,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   if (!current) redirect("/onboarding");
   const job = await getJob(current.slug, (await params).id);
   if (!job) notFound();
+  const applications = current.permissions.includes("applications:read")
+    ? await getApplications(current.slug, job.id)
+    : null;
 
   const facts = [
     ["Pay", formatSalary(job)],
@@ -45,6 +49,17 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       </div>
 
       {current.permissions.includes("jobs:manage") && <JobActions key={job.status} slug={current.slug} job={job} />}
+
+      {applications && (
+        <Card>
+          <h2 className="font-display text-xl font-semibold">Applications ({applications.length})</h2>
+          {applications.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">None yet.</p>
+          ) : (
+            <ApplicationList applications={applications} showJob={false} />
+          )}
+        </Card>
+      )}
 
       <Card>
         <dl className="grid gap-5 sm:grid-cols-2">

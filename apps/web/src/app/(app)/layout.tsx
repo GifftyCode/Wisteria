@@ -20,8 +20,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <WorkspaceSwitcher current={current.slug} options={organisations} />
         </div>
-        <div className="flex items-center gap-2">
-          <AppNav />
+        <div className="flex flex-wrap items-center gap-2">
+          <AppNav hidden={current.permissions.includes("applications:read") ? [] : ["/candidates"]} />
           <SignOutButton />
         </div>
       </header>

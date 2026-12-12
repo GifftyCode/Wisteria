@@ -8,15 +8,16 @@ import { rememberWorkspace } from "@/lib/workspace";
 const pages = [
   { label: "Today", href: "/today" },
   { label: "Jobs", href: "/jobs" },
+  { label: "Candidates", href: "/candidates" },
   { label: "Team", href: "/team" },
 ];
 
-export function AppNav() {
+export function AppNav({ hidden = [] }: { hidden?: string[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="flex gap-1">
-      {pages.map((page) => (
+    <nav aria-label="Main" className="flex flex-wrap gap-1">
+      {pages.filter((page) => !hidden.includes(page.href)).map((page) => (
         <Link
           key={page.href}
           href={page.href}
@@ -43,7 +44,8 @@ export function WorkspaceSwitcher({ current, options }: { current: string; optio
       onChange={(event) => {
         rememberWorkspace(event.target.value);
         // A single job belongs to the old company, so go back to the list.
-        if (pathname.startsWith("/jobs/")) router.push("/jobs");
+        const detail = /^\/(jobs|candidates)\//.exec(pathname);
+        if (detail) router.push(`/${detail[1]}`);
         router.refresh();
       }}
       className="max-w-48 truncate rounded-full border border-lilac bg-petal px-3 py-2 text-sm font-semibold"
