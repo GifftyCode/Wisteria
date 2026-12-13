@@ -6,7 +6,7 @@ import request from "supertest";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { createDb } from "../src/db/client.js";
-import { candidates, organisationMembers, users } from "../src/db/schema.js";
+import { applicationNotes, candidates, organisationMembers, users } from "../src/db/schema.js";
 import type { Email } from "../src/mail/mailer.js";
 import { localStorage } from "../src/storage/storage.js";
 import { testDatabaseUrl } from "./database.js";
@@ -202,5 +202,89 @@ describe("who can see applications", () => {
     expect(await list(company)).toEqual([]);
     expect(await storedFiles(company)).toEqual([]);
     expect(await db.select().from(candidates).where(eq(candidates.organisationId, company.organisationId))).toEqual([]);
+  });
+});
+
+describe("the pipeline", () => {
+  async function withApplicant() {
+    const company = await hiringCompany();
+    await send(company).expect(202);
+    const [{ id }] = await list(company);
+    const url = `${company.base}/${id}`;
+    return {
+      company,
+      url,
+      move: (from: string, to: string) => company.agent.post(`${url}/stage`).send({ from, to }),
+      activity: async () => (await company.agent.get(`${url}/activity`)).body,
+      become: (role: "hiring_manager" | "interviewer") =>
+        db.update(organisationMembers).set({ role }).where(eq(organisationMembers.organisationId, company.organisationId)),
+    };
+  }
+
+  it("moves a candidate and records who did it", async () => {
+    const { move, activity, company } = await withApplicant();
+    await move("applied", "shortlisted").expect(204);
+    await move("shortlisted", "interview").expect(204);
+
+    expect(await list(company)).toMatchObject([{ stage: "interview" }]);
+    expect((await activity()).history).toMatchObject([
+      { fromStage: "applied", toStage: "shortlisted", by: "Ada Obi" },
+      { fromStage: "shortlisted", toStage: "interview", by: "Ada Obi" },
+    ]);
+  });
+
+  it("does not let an out-of-date screen overwrite someone else's move", async () => {
+    const { move, activity, company } = await withApplicant();
+    await move("applied", "rejected").expect(204);
+    await move("applied", "offer").expect(409);
+    // Asking for where they already are is harmless and not logged twice.
+    await move("applied", "rejected").expect(204);
+
+    expect(await list(company)).toMatchObject([{ stage: "rejected" }]);
+    expect((await activity()).history).toHaveLength(1);
+    await move("rejected", "promoted").expect(400);
+  });
+
+  it("keeps private notes, deletable by their author or a manager", async () => {
+    const { company, url, activity, become } = await withApplicant();
+    await company.agent.post(`${url}/notes`).send({ body: "   " }).expect(400);
+    await company.agent.post(`${url}/notes`).send({ body: " Strong portfolio. " }).expect(201);
+
+    const [note] = (await activity()).notes;
+    expect(note).toMatchObject({ body: "Strong portfolio.", author: "Ada Obi" });
+
+    // A hiring manager may move and annotate, but not remove a colleague's note.
+    await become("hiring_manager");
+    await db.update(applicationNotes).set({ authorId: null }).where(eq(applicationNotes.id, note.id));
+    await company.agent.delete(`${url}/notes/${note.id}`).expect(403);
+    await company.agent.post(`${url}/notes`).send({ body: "Agreed." }).expect(201);
+    const mine = (await activity()).notes.find((found: { body: string }) => found.body === "Agreed.");
+    await company.agent.delete(`${url}/notes/${mine.id}`).expect(204);
+    await company.agent.post(`${url}/stage`).send({ from: "applied", to: "screening" }).expect(204);
+  });
+
+  it("is closed to interviewers", async () => {
+    const { company, url, move, become } = await withApplicant();
+    await become("interviewer");
+
+    await move("applied", "hired").expect(403);
+    await company.agent.get(`${url}/activity`).expect(403);
+    await company.agent.post(`${url}/notes`).send({ body: "Hi" }).expect(403);
+  });
+
+  it("never crosses companies", async () => {
+    const theirs = await withApplicant();
+    await theirs.company.agent.post(`${theirs.url}/notes`).send({ body: "Secret" });
+    const [note] = (await theirs.activity()).notes;
+    const mine = await withApplicant();
+    const borrowed = theirs.url.replace(theirs.company.slug, mine.company.slug);
+
+    await mine.company.agent.post(`${borrowed}/stage`).send({ from: "applied", to: "hired" }).expect(404);
+    await mine.company.agent.get(`${borrowed}/activity`).expect(404);
+    await mine.company.agent.post(`${borrowed}/notes`).send({ body: "x" }).expect(404);
+    await mine.company.agent.delete(`${borrowed}/notes/${note.id}`).expect(404);
+    // Their note id under my own candidate finds nothing.
+    await mine.company.agent.delete(`${mine.url}/notes/${note.id}`).expect(404);
+    expect((await theirs.activity()).notes).toHaveLength(1);
   });
 });
