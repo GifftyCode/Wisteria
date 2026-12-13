@@ -78,6 +78,7 @@ const summary = {
   name: applications.name,
   email: candidates.email,
   stage: applications.stage,
+  stageChangedAt: applications.stageChangedAt,
   createdAt: applications.createdAt,
 };
 

@@ -1,0 +1,94 @@
+import { and, asc, eq } from "drizzle-orm";
+import type { Db } from "../../db/client.js";
+import { applicationNotes, applications, applicationStage, applicationStageHistory, users } from "../../db/schema.js";
+import { HttpError } from "../../http/errors.js";
+
+type Stage = (typeof applicationStage.enumValues)[number];
+
+const own = (organisationId: string, id: string) =>
+  and(eq(applications.id, id), eq(applications.organisationId, organisationId));
+
+/** Every function here starts by proving the application belongs to the organisation. */
+async function assertOwn(db: Db, organisationId: string, id: string) {
+  const [found] = await db.select({ id: applications.id }).from(applications).where(own(organisationId, id));
+  if (!found) throw new HttpError(404, "Not found");
+}
+
+export async function moveApplication(
+  db: Db,
+  organisationId: string,
+  id: string,
+  userId: string,
+  { from, to }: { from: Stage; to: Stage },
+) {
+  await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ stage: applications.stage })
+      .from(applications)
+      .where(own(organisationId, id))
+      .for("update");
+    if (!current) throw new HttpError(404, "Not found");
+    if (current.stage === to) return;
+    // The mover was looking at old information, so ask them to look again.
+    if (current.stage !== from) throw new HttpError(409, "Someone else has just moved this candidate. Please refresh.");
+
+    await tx.update(applications).set({ stage: to, stageChangedAt: new Date() }).where(eq(applications.id, id));
+    await tx.insert(applicationStageHistory).values({ applicationId: id, fromStage: from, toStage: to, changedBy: userId });
+  });
+}
+
+export async function applicationActivity(db: Db, organisationId: string, id: string) {
+  await assertOwn(db, organisationId, id);
+  const [history, notes] = await Promise.all([
+    db
+      .select({
+        id: applicationStageHistory.id,
+        fromStage: applicationStageHistory.fromStage,
+        toStage: applicationStageHistory.toStage,
+        by: users.name,
+        createdAt: applicationStageHistory.createdAt,
+      })
+      .from(applicationStageHistory)
+      .leftJoin(users, eq(users.id, applicationStageHistory.changedBy))
+      .where(eq(applicationStageHistory.applicationId, id))
+      .orderBy(asc(applicationStageHistory.createdAt)),
+    db
+      .select({
+        id: applicationNotes.id,
+        body: applicationNotes.body,
+        authorId: applicationNotes.authorId,
+        author: users.name,
+        createdAt: applicationNotes.createdAt,
+      })
+      .from(applicationNotes)
+      .leftJoin(users, eq(users.id, applicationNotes.authorId))
+      .where(eq(applicationNotes.applicationId, id))
+      .orderBy(asc(applicationNotes.createdAt)),
+  ]);
+  return { history, notes };
+}
+
+export async function addNote(db: Db, organisationId: string, id: string, authorId: string, body: string) {
+  await assertOwn(db, organisationId, id);
+  await db.insert(applicationNotes).values({ applicationId: id, authorId, body });
+}
+
+/** People may delete their own notes; those who manage applications may delete any. */
+export async function deleteNote(
+  db: Db,
+  organisationId: string,
+  id: string,
+  noteId: string,
+  actor: { userId: string; canManage: boolean },
+) {
+  await assertOwn(db, organisationId, id);
+  const [note] = await db
+    .select({ authorId: applicationNotes.authorId })
+    .from(applicationNotes)
+    .where(and(eq(applicationNotes.id, noteId), eq(applicationNotes.applicationId, id)));
+  if (!note) throw new HttpError(404, "Not found");
+  if (note.authorId !== actor.userId && !actor.canManage) {
+    throw new HttpError(403, "You can only delete your own notes");
+  }
+  await db.delete(applicationNotes).where(eq(applicationNotes.id, noteId));
+}

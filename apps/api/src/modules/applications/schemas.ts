@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { applicationStage } from "../../db/schema.js";
 
 const optionalText = (max: number, message: string) =>
   z
@@ -22,4 +23,12 @@ export const applySchema = z.object({
   ),
   coverLetter: optionalText(5000, "Keep your message under 5,000 characters"),
   consent: z.literal("yes", "Please agree so your application can be considered"),
+});
+
+const stage = z.enum(applicationStage.enumValues, "Unknown stage");
+
+export const moveSchema = z.object({ from: stage, to: stage });
+
+export const noteSchema = z.object({
+  body: z.string("Write a note").trim().min(1, "Write a note").max(2000, "Keep notes under 2,000 characters"),
 });
