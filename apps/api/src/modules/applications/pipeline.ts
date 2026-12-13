@@ -1,7 +1,15 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "../../db/client.js";
-import { applicationNotes, applications, applicationStage, applicationStageHistory, users } from "../../db/schema.js";
+import {
+  applicationNotes,
+  applications,
+  applicationStage,
+  applicationStageHistory,
+  candidateMessages,
+  users,
+} from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
+import { dueAfterMove } from "./care.js";
 
 type Stage = (typeof applicationStage.enumValues)[number];
 
@@ -20,10 +28,11 @@ export async function moveApplication(
   id: string,
   userId: string,
   { from, to }: { from: Stage; to: Stage },
+  replyDays: number | null,
 ) {
   await db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ stage: applications.stage })
+      .select({ stage: applications.stage, replyDueAt: applications.replyDueAt })
       .from(applications)
       .where(own(organisationId, id))
       .for("update");
@@ -32,14 +41,16 @@ export async function moveApplication(
     // The mover was looking at old information, so ask them to look again.
     if (current.stage !== from) throw new HttpError(409, "Someone else has just moved this candidate. Please refresh.");
 
-    await tx.update(applications).set({ stage: to, stageChangedAt: new Date() }).where(eq(applications.id, id));
+    const now = new Date();
+    const replyDueAt = dueAfterMove(from, to, current.replyDueAt, replyDays, now);
+    await tx.update(applications).set({ stage: to, stageChangedAt: now, replyDueAt }).where(eq(applications.id, id));
     await tx.insert(applicationStageHistory).values({ applicationId: id, fromStage: from, toStage: to, changedBy: userId });
   });
 }
 
 export async function applicationActivity(db: Db, organisationId: string, id: string) {
   await assertOwn(db, organisationId, id);
-  const [history, notes] = await Promise.all([
+  const [history, notes, messages] = await Promise.all([
     db
       .select({
         id: applicationStageHistory.id,
@@ -64,8 +75,20 @@ export async function applicationActivity(db: Db, organisationId: string, id: st
       .leftJoin(users, eq(users.id, applicationNotes.authorId))
       .where(eq(applicationNotes.applicationId, id))
       .orderBy(asc(applicationNotes.createdAt)),
+    db
+      .select({
+        id: candidateMessages.id,
+        subject: candidateMessages.subject,
+        body: candidateMessages.body,
+        by: users.name,
+        createdAt: candidateMessages.createdAt,
+      })
+      .from(candidateMessages)
+      .leftJoin(users, eq(users.id, candidateMessages.sentBy))
+      .where(eq(candidateMessages.applicationId, id))
+      .orderBy(asc(candidateMessages.createdAt)),
   ]);
-  return { history, notes };
+  return { history, notes, messages };
 }
 
 export async function addNote(db: Db, organisationId: string, id: string, authorId: string, body: string) {

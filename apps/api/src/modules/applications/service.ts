@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../../db/client.js";
 import { applications, candidates, jobs } from "../../db/schema.js";
@@ -7,6 +7,7 @@ import { HttpError } from "../../http/errors.js";
 import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { findOpenJob } from "../careers/service.js";
+import { dueIn } from "./care.js";
 import { consentText } from "./consent.js";
 import type { inspectCv } from "./cv.js";
 import { alreadyAppliedEmail, applicationReceivedEmail } from "./emails.js";
@@ -52,6 +53,7 @@ export async function apply(
           cvSize: cv.size,
           consentText: consentText(company.name),
           consentedAt: new Date(),
+          replyDueAt: dueIn(company.replyDays, new Date()),
         })
         .onConflictDoNothing()
         .returning({ id: applications.id });
@@ -60,7 +62,7 @@ export async function apply(
     if (!created) await storage.remove(key);
 
     const template = created ? applicationReceivedEmail : alreadyAppliedEmail;
-    return template(email, company.name, job.title);
+    return template(email, company.name, job.title, company.replyDays);
   } catch (error) {
     await storage.remove(key);
     throw error;
@@ -80,6 +82,8 @@ const summary = {
   stage: applications.stage,
   stageChangedAt: applications.stageChangedAt,
   createdAt: applications.createdAt,
+  replyDueAt: applications.replyDueAt,
+  lastContactedAt: applications.lastContactedAt,
 };
 
 const detail = {
@@ -93,14 +97,25 @@ const detail = {
   consentedAt: applications.consentedAt,
 };
 
-export const listApplications = (db: Db, organisationId: string, jobId?: string) =>
+/** Newest first, or with `awaitingReply` only those owed a reply, most urgent first. */
+export const listApplications = (
+  db: Db,
+  organisationId: string,
+  { jobId, awaitingReply }: { jobId?: string; awaitingReply?: boolean } = {},
+) =>
   db
     .select(summary)
     .from(applications)
     .innerJoin(candidates, eq(candidates.id, applications.candidateId))
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
-    .where(and(eq(applications.organisationId, organisationId), jobId ? eq(applications.jobId, jobId) : undefined))
-    .orderBy(desc(applications.createdAt))
+    .where(
+      and(
+        eq(applications.organisationId, organisationId),
+        jobId ? eq(applications.jobId, jobId) : undefined,
+        awaitingReply ? isNotNull(applications.replyDueAt) : undefined,
+      ),
+    )
+    .orderBy(awaitingReply ? asc(applications.replyDueAt) : desc(applications.createdAt))
     .limit(200);
 
 const own = (organisationId: string, id: string) =>

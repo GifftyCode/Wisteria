@@ -6,7 +6,7 @@ import { isUniqueViolation } from "../../db/errors.js";
 import { organisationMembers, organisations, users } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { permissionsFor } from "./permissions.js";
-import type { createOrganisationSchema } from "./schemas.js";
+import type { createOrganisationSchema, settingsSchema } from "./schemas.js";
 
 export const maxOwnedOrganisations = 10;
 
@@ -30,6 +30,7 @@ const publicColumns = {
   country: organisations.country,
   currency: organisations.currency,
   timeZone: organisations.timeZone,
+  replyDays: organisations.replyDays,
   role: organisationMembers.role,
 };
 
@@ -53,6 +54,9 @@ export async function findOrganisation(db: Db, userId: string, slug: string) {
   const [organisation] = await membershipsOf(db, userId, slug);
   return organisation ? withPermissions(organisation) : null;
 }
+
+export const updateSettings = (db: Db, organisationId: string, settings: z.output<typeof settingsSchema>) =>
+  db.update(organisations).set(settings).where(eq(organisations.id, organisationId));
 
 export async function createOrganisation(db: Db, userId: string, input: z.output<typeof createOrganisationSchema>) {
   const base = slugify(input.name);

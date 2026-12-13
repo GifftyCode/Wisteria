@@ -1,21 +1,35 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { rateLimit } from "express-rate-limit";
 import type { Db } from "../../db/client.js";
 import { idParam } from "../../http/params.js";
+import { HttpError } from "../../http/errors.js";
 import { validate } from "../../http/validate.js";
+import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { can, requirePermission } from "../organisations/permissions.js";
+import { markReplied, sendMessage } from "./care.js";
 import { addNote, applicationActivity, deleteNote, moveApplication } from "./pipeline.js";
-import { moveSchema, noteSchema } from "./schemas.js";
+import { messageSchema, moveSchema, noteSchema, repliedSchema } from "./schemas.js";
 import { deleteApplication, findApplication, listApplications, readCv } from "./service.js";
 
 /** Mounted under one organisation, after `requireUser` and `requireMembership`. */
-export function applicationRoutes(db: Db, storage: Storage) {
+export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, messageLimit: number) {
   const router = Router({ mergeParams: true });
   const read = requirePermission("applications:read");
+  const manage = requirePermission("applications:manage");
+  const messageLimiter = rateLimit({
+    limit: messageLimit,
+    windowMs: 60 * 60 * 1000,
+    keyGenerator: (_req: Request, res) => res.locals.user.id,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "You have sent a lot of messages. Please wait a little." },
+  });
 
   router.get("/", read, async (req, res) => {
     const jobId = req.query.jobId === undefined ? undefined : idParam(req.query.jobId);
-    res.json({ applications: await listApplications(db, res.locals.organisation.id, jobId) });
+    const awaitingReply = req.query.awaitingReply === "1";
+    res.json({ applications: await listApplications(db, res.locals.organisation.id, { jobId, awaitingReply }) });
   });
 
   router.get("/:applicationId", read, async (req, res) => {
@@ -37,7 +51,31 @@ export function applicationRoutes(db: Db, storage: Storage) {
   router.post("/:applicationId/stage", requirePermission("applications:move"), async (req, res) => {
     const id = idParam(req.params.applicationId);
     const move = validate(moveSchema, req.body);
-    await moveApplication(db, res.locals.organisation.id, id, res.locals.user.id, move);
+    const { id: organisationId, replyDays } = res.locals.organisation;
+    await moveApplication(db, organisationId, id, res.locals.user.id, move, replyDays);
+    res.status(204).end();
+  });
+
+  const replyTo = (req: Request, organisation: { id: string; replyDays: number | null }, lastContactedAt: string | null) => ({
+    organisationId: organisation.id,
+    applicationId: idParam(req.params.applicationId),
+    replyDays: organisation.replyDays,
+    lastContactedAt,
+  });
+
+  router.post("/:applicationId/messages", manage, messageLimiter, async (req, res) => {
+    const sender = res.locals.user;
+    // Stops freshly made accounts from using applications to send spam.
+    if (!sender.emailVerifiedAt) throw new HttpError(403, "Please confirm your email before writing to candidates");
+    const { lastContactedAt, ...message } = validate(messageSchema, req.body);
+    const { name } = res.locals.organisation;
+    await sendMessage(db, mailer, replyTo(req, res.locals.organisation, lastContactedAt), sender, name, message);
+    res.status(201).end();
+  });
+
+  router.post("/:applicationId/replied", manage, async (req, res) => {
+    const { lastContactedAt } = validate(repliedSchema, req.body);
+    await markReplied(db, replyTo(req, res.locals.organisation, lastContactedAt));
     res.status(204).end();
   });
 

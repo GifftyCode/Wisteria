@@ -40,11 +40,12 @@ const openJobs = (company: { id: string; timeZone: string }) =>
     or(isNull(jobs.closesOn), gte(jobs.closesOn, todayIn(company.timeZone))),
   );
 
-const publicCompany = ({ name, slug, industry, country }: Awaited<ReturnType<typeof findCompany>>) => ({
+const publicCompany = ({ name, slug, industry, country, replyDays }: Awaited<ReturnType<typeof findCompany>>) => ({
   name,
   slug,
   industry,
   country,
+  replyDays,
 });
 
 export async function careersPage(db: Db, slug: string) {

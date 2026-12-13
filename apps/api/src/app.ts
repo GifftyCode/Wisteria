@@ -20,6 +20,8 @@ type AppOptions = {
   storage?: Storage;
   authLimits?: AuthLimits;
   inviteLimit?: number;
+  /** Messages one person may send to candidates each hour. */
+  messageLimit?: number;
   /** Applications one person may send from one address each hour. */
   applyLimit?: number;
 };
@@ -29,6 +31,7 @@ export function createApp({
   mailer = consoleMailer(env.NODE_ENV === "production"),
   authLimits = { login: 10, register: 20, email: 3 },
   inviteLimit = 30,
+  messageLimit = 100,
   storage = localStorage(env.UPLOAD_DIR),
   applyLimit = 5,
 }: AppOptions) {
@@ -48,7 +51,7 @@ export function createApp({
   });
 
   app.use("/auth", authRoutes(db, mailer, authLimits));
-  app.use("/organisations", organisationRoutes(db, mailer, storage, inviteLimit));
+  app.use("/organisations", organisationRoutes(db, mailer, storage, inviteLimit, messageLimit));
   app.use("/invitations", invitationRoutes(db));
   app.use("/careers/:slug/jobs/:jobId/apply", applyRoutes(db, storage, mailer, applyLimit));
   app.use("/careers", careersRoutes(db));

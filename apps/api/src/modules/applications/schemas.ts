@@ -29,6 +29,24 @@ const stage = z.enum(applicationStage.enumValues, "Unknown stage");
 
 export const moveSchema = z.object({ from: stage, to: stage });
 
+const lastContactedAt = z.iso.datetime("Please refresh and try again").nullable();
+
+export const repliedSchema = z.object({ lastContactedAt });
+
+export const messageSchema = z.object({
+  lastContactedAt,
+  subject: z
+    .string("Write a subject")
+    .trim()
+    .min(1, "Write a subject")
+    .max(150, "Keep the subject under 150 characters")
+    // A subject is one line of an email header.
+    .regex(/^[^\r\n]*$/, "Keep the subject on one line"),
+  body: z.string("Write a message").trim().min(1, "Write a message").max(5000, "Keep messages under 5,000 characters"),
+  /** True for a final answer, which leaves nothing more owed. */
+  closes: z.boolean().default(false),
+});
+
 export const noteSchema = z.object({
   body: z.string("Write a note").trim().min(1, "Write a note").max(2000, "Keep notes under 2,000 characters"),
 });

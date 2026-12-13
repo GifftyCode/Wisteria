@@ -7,11 +7,12 @@ import { validate } from "../../http/validate.js";
 import { jobRoutes } from "../jobs/routes.js";
 import { requireUser } from "../auth/require-user.js";
 import { requireMembership } from "./membership.js";
-import { createOrganisationSchema } from "./schemas.js";
-import { createOrganisation, listOrganisations } from "./service.js";
+import { requirePermission } from "./permissions.js";
+import { createOrganisationSchema, settingsSchema } from "./schemas.js";
+import { createOrganisation, listOrganisations, updateSettings } from "./service.js";
 import { teamRoutes } from "./team-routes.js";
 
-export function organisationRoutes(db: Db, mailer: Mailer, storage: Storage, inviteLimit: number) {
+export function organisationRoutes(db: Db, mailer: Mailer, storage: Storage, inviteLimit: number, messageLimit: number) {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -33,11 +34,16 @@ export function organisationRoutes(db: Db, mailer: Mailer, storage: Storage, inv
     res.json({ organisation: res.locals.organisation });
   });
 
+  router.patch("/:slug", requireMembership(db), requirePermission("settings:manage"), async (req, res) => {
+    await updateSettings(db, res.locals.organisation.id, validate(settingsSchema, req.body));
+    res.status(204).end();
+  });
+
   // Everything below belongs to one organisation and passes the tenant guard once.
   router.use("/:slug", requireMembership(db));
   router.use("/:slug", teamRoutes(db, mailer, inviteLimit));
   router.use("/:slug/jobs", jobRoutes(db));
-  router.use("/:slug/applications", applicationRoutes(db, storage));
+  router.use("/:slug/applications", applicationRoutes(db, storage, mailer, messageLimit));
 
   return router;
 }
