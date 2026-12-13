@@ -50,6 +50,13 @@
       "when": 1797077949722,
       "tag": "0006_add_pipeline",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797142608086,
+      "tag": "0007_add_candidate_care",
+      "breakpoints": true
     }
   ]
 }

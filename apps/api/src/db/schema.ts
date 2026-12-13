@@ -77,6 +77,8 @@ export const organisations = pgTable("organisations", {
   currency: text("currency").notNull(),
   /** IANA name, such as Africa/Lagos */
   timeZone: text("time_zone").notNull(),
+  /** Days within which candidates are promised a reply. Null means no promise is made. */
+  replyDays: integer("reply_days").default(7),
   createdAt,
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
@@ -226,11 +228,15 @@ export const applications = pgTable(
     consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
     stage: applicationStage("stage").notNull().default("applied"),
     stageChangedAt: timestamp("stage_changed_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When this person is next owed a reply. Null means nothing is owed. */
+    replyDueAt: timestamp("reply_due_at", { withTimezone: true }),
+    lastContactedAt: timestamp("last_contacted_at", { withTimezone: true }),
     createdAt,
   },
   (table) => [
     uniqueIndex("applications_job_candidate_unique").on(table.jobId, table.candidateId),
     index("applications_organisation_id_idx").on(table.organisationId, table.createdAt),
+    index("applications_reply_due_idx").on(table.organisationId, table.replyDueAt),
   ],
 );
 
@@ -263,4 +269,20 @@ export const applicationNotes = pgTable(
     createdAt,
   },
   (table) => [index("application_notes_application_id_idx").on(table.applicationId, table.createdAt)],
+);
+
+/** What was actually sent to a candidate, kept exactly as they received it. */
+export const candidateMessages = pgTable(
+  "candidate_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    sentBy: uuid("sent_by").references(() => users.id, { onDelete: "set null" }),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    createdAt,
+  },
+  (table) => [index("candidate_messages_application_id_idx").on(table.applicationId, table.createdAt)],
 );
