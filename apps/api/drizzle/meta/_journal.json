@@ -43,6 +43,13 @@
       "when": 1797076904934,
       "tag": "0005_add_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797077949722,
+      "tag": "0006_add_pipeline",
+      "breakpoints": true
     }
   ]
 }

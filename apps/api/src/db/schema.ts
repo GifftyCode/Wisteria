@@ -225,10 +225,42 @@ export const applications = pgTable(
     consentText: text("consent_text").notNull(),
     consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
     stage: applicationStage("stage").notNull().default("applied"),
+    stageChangedAt: timestamp("stage_changed_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt,
   },
   (table) => [
     uniqueIndex("applications_job_candidate_unique").on(table.jobId, table.candidateId),
     index("applications_organisation_id_idx").on(table.organisationId, table.createdAt),
   ],
+);
+
+/** Every stage move, so decisions can be explained later. */
+export const applicationStageHistory = pgTable(
+  "application_stage_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    fromStage: applicationStage("from_stage").notNull(),
+    toStage: applicationStage("to_stage").notNull(),
+    changedBy: uuid("changed_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt,
+  },
+  (table) => [index("application_stage_history_application_id_idx").on(table.applicationId, table.createdAt)],
+);
+
+/** Private notes from the hiring team. Candidates never see these. */
+export const applicationNotes = pgTable(
+  "application_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    createdAt,
+  },
+  (table) => [index("application_notes_application_id_idx").on(table.applicationId, table.createdAt)],
 );
