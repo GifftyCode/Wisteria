@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ApplicationList } from "@/components/candidates/application-list";
 import { JobActions } from "@/components/jobs/job-actions";
 import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { employmentTypes, experienceLevels, jobStatuses, workArrangements } from "@/content/jobs";
 import { formatDate, formatPlace, formatSalary } from "@/lib/job-format";
@@ -52,7 +53,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
       {applications && (
         <Card>
-          <h2 className="font-display text-xl font-semibold">Applications ({applications.length})</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-semibold">Applications ({applications.length})</h2>
+            {applications.length > 0 && (
+              <Link href={`/jobs/${job.id}/pipeline`} className={buttonClasses("secondary", "px-5 py-2")}>
+                Open pipeline board
+              </Link>
+            )}
+          </div>
           {applications.length === 0 ? (
             <p className="mt-2 text-sm text-muted">None yet.</p>
           ) : (

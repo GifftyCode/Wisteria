@@ -32,3 +32,10 @@ export function formatPlace({ city, country }: Pick<Job, "city" | "country">) {
 /** The day something happened, from a full timestamp. */
 export const formatMoment = (timestamp: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(timestamp));
+
+/** How long a candidate has been at their current stage. */
+export function waitingSince(timestamp: string, now: Date) {
+  const days = Math.floor((now.getTime() - new Date(timestamp).getTime()) / 86_400_000);
+  if (days < 1) return "Here since today";
+  return `Here for ${days} ${days === 1 ? "day" : "days"}`;
+}

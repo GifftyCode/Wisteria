@@ -13,3 +13,21 @@ export const stageLabels: Record<ApplicationSummary["stage"], string> = {
   withdrawn: "Withdrawn",
   on_hold: "On hold",
 };
+
+export type Stage = ApplicationSummary["stage"];
+
+/** The board, in order. Reorder here; names are in `stageLabels` above. */
+export const activeStages: Stage[] = [
+  "applied",
+  "screening",
+  "shortlisted",
+  "assessment",
+  "interview",
+  "final_review",
+  "offer",
+  "hired",
+];
+
+export const inactiveStages: Stage[] = ["on_hold", "rejected", "withdrawn"];
+
+export const stageOptions = [...activeStages, ...inactiveStages].map((value) => ({ value, label: stageLabels[value] }));

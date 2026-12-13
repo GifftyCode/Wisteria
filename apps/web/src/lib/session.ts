@@ -14,7 +14,7 @@ export type Organisation = {
   currency: string;
   timeZone: string;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
-  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage")[];
+  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move")[];
 };
 
 export type Job = {
@@ -56,6 +56,7 @@ export type ApplicationSummary = {
     | "rejected"
     | "withdrawn"
     | "on_hold";
+  stageChangedAt: string;
   createdAt: string;
 };
 
@@ -67,6 +68,16 @@ export type Application = ApplicationSummary & {
   cvSize: number;
   consentText: string;
   consentedAt: string;
+};
+
+export type Note = { id: string; body: string; authorId: string | null; author: string | null; createdAt: string };
+
+export type StageChange = {
+  id: string;
+  fromStage: ApplicationSummary["stage"];
+  toStage: ApplicationSummary["stage"];
+  by: string | null;
+  createdAt: string;
 };
 
 export type Member = { userId: string; name: string; email: string; role: Organisation["role"] };
@@ -130,4 +141,9 @@ export async function getApplications(slug: string, jobId?: string) {
 export async function getApplication(slug: string, id: string) {
   const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}`;
   return (await getAsVisitor<{ application: Application }>(path, { missingIsNull: true }))?.application ?? null;
+}
+
+export async function getActivity(slug: string, id: string) {
+  const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/activity`;
+  return (await getAsVisitor<{ history: StageChange[]; notes: Note[] }>(path)) ?? { history: [], notes: [] };
 }
