@@ -82,6 +82,7 @@ All paths are inside `apps/web/src`.
 | Fair Review wording | `content/candidates.ts` |
 | Interview choices and scorecard scale | `content/interviews.ts` |
 | Privacy policy and terms (a draft: fill in and have reviewed) | `content/legal.ts` |
+| Colour swatches companies can pick | `content/branding.ts` |
 | Offer statuses and default time to answer | `content/offers.ts` |
 | Words on the candidate tracker | `content/tracker.ts` |
 
