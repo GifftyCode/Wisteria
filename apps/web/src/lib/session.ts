@@ -13,8 +13,9 @@ export type Organisation = {
   country: string;
   currency: string;
   timeZone: string;
+  replyDays: number | null;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
-  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move")[];
+  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move" | "settings:manage")[];
 };
 
 export type Job = {
@@ -58,6 +59,8 @@ export type ApplicationSummary = {
     | "on_hold";
   stageChangedAt: string;
   createdAt: string;
+  replyDueAt: string | null;
+  lastContactedAt: string | null;
 };
 
 export type Application = ApplicationSummary & {
@@ -79,6 +82,8 @@ export type StageChange = {
   by: string | null;
   createdAt: string;
 };
+
+export type SentMessage = { id: string; subject: string; body: string; by: string | null; createdAt: string };
 
 export type Member = { userId: string; name: string; email: string; role: Organisation["role"] };
 
@@ -132,9 +137,11 @@ export async function getJob(slug: string, id: string) {
   return (await getAsVisitor<{ job: Job }>(path, { missingIsNull: true }))?.job ?? null;
 }
 
-export async function getApplications(slug: string, jobId?: string) {
-  const query = jobId ? `?jobId=${encodeURIComponent(jobId)}` : "";
-  const path = `/organisations/${slug}/applications${query}`;
+export async function getApplications(slug: string, filter: { jobId?: string; awaitingReply?: boolean } = {}) {
+  const query = new URLSearchParams();
+  if (filter.jobId) query.set("jobId", filter.jobId);
+  if (filter.awaitingReply) query.set("awaitingReply", "1");
+  const path = `/organisations/${slug}/applications${query.size ? `?${query}` : ""}`;
   return (await getAsVisitor<{ applications: ApplicationSummary[] }>(path))?.applications ?? [];
 }
 
@@ -145,5 +152,11 @@ export async function getApplication(slug: string, id: string) {
 
 export async function getActivity(slug: string, id: string) {
   const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/activity`;
-  return (await getAsVisitor<{ history: StageChange[]; notes: Note[] }>(path)) ?? { history: [], notes: [] };
+  return (
+    (await getAsVisitor<{ history: StageChange[]; notes: Note[]; messages: SentMessage[] }>(path)) ?? {
+      history: [],
+      notes: [],
+      messages: [],
+    }
+  );
 }

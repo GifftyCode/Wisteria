@@ -4,11 +4,14 @@ import { notFound, redirect } from "next/navigation";
 import { CandidateStage } from "@/components/candidates/candidate-stage";
 import { DeleteApplication } from "@/components/candidates/delete-application";
 import { Notes } from "@/components/candidates/notes";
+import { Reply } from "@/components/candidates/reply";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { stageLabels } from "@/content/candidates";
+import { suggestedTemplate } from "@/content/care";
 import { formatMoment } from "@/lib/job-format";
+import { replyDue } from "@/lib/reply";
 import { getActivity, getApplication, getCurrentUser, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Candidate" };
@@ -21,6 +24,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   if (!application) notFound();
   const [user, activity] = await Promise.all([getCurrentUser(), getActivity(current.slug, application.id)]);
   if (!user) redirect("/login");
+  const due = application.replyDueAt ? replyDue(application.replyDueAt, new Date(), current.timeZone) : null;
 
   return (
     <div className="space-y-6">
@@ -83,6 +87,44 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
           <p className="whitespace-pre-line leading-relaxed">{application.coverLetter}</p>
         </Card>
       )}
+
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold">Keeping them informed</h2>
+          {due && <Badge tone={due.tone}>{due.label}</Badge>}
+        </div>
+        <p className="text-sm text-muted">
+          {application.lastContactedAt
+            ? `Last replied on ${formatMoment(application.lastContactedAt)}.`
+            : "Nobody on your team has replied yet."}
+        </p>
+        {activity.messages.length > 0 && (
+          <ul className="space-y-2">
+            {activity.messages.map((message) => (
+              <li key={message.id} className="rounded-2xl bg-mist px-4 py-3">
+                <details>
+                  <summary className="cursor-pointer text-sm font-semibold">{message.subject}</summary>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{message.body}</p>
+                </details>
+                <p className="mt-1 text-xs text-muted">
+                  {message.by ?? "Former member"} · {formatMoment(message.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {current.permissions.includes("applications:manage") && (
+          <Reply
+            key={`${application.stage} ${application.lastContactedAt}`}
+            path={`/organisations/${current.slug}/applications/${application.id}`}
+            to={application.email}
+            lastContactedAt={application.lastContactedAt}
+            suggested={suggestedTemplate(application.stage)}
+            values={{ name: application.name.split(" ")[0]!, job: application.jobTitle, company: current.name }}
+            emailVerified={user.emailVerified}
+          />
+        )}
+      </Card>
 
       <Card>
         <h2 className="mb-4 font-display text-xl font-semibold">Team notes</h2>

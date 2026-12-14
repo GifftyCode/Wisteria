@@ -50,6 +50,9 @@ export default async function PublicJobPage({ params }: Props) {
       <a href="#apply" className={buttonClasses("primary", "mt-5")}>
         {careers.applyLink}
       </a>
+      {company.replyDays !== null && (
+        <p className="mt-3 text-sm text-muted">{careers.replyPromise(company.name, company.replyDays)}</p>
+      )}
 
       <div className="mt-8 space-y-6">
         <Card>

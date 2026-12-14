@@ -10,6 +10,7 @@ const pages = [
   { label: "Jobs", href: "/jobs" },
   { label: "Candidates", href: "/candidates" },
   { label: "Team", href: "/team" },
+  { label: "Settings", href: "/settings" },
 ];
 
 export function AppNav({ hidden = [] }: { hidden?: string[] }) {
@@ -22,7 +23,7 @@ export function AppNav({ hidden = [] }: { hidden?: string[] }) {
           key={page.href}
           href={page.href}
           aria-current={pathname === page.href || pathname.startsWith(`${page.href}/`) ? "page" : undefined}
-          className={buttonClasses("ghost", "max-sm:px-3 aria-[current=page]:bg-lilac aria-[current=page]:text-ink")}
+          className={buttonClasses("ghost", "max-sm:px-2 aria-[current=page]:bg-lilac aria-[current=page]:text-ink")}
         >
           {page.label}
         </Link>

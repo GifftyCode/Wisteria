@@ -15,7 +15,7 @@ export default async function PipelinePage({ params }: { params: Promise<{ id: s
   const job = await getJob(current.slug, id);
   if (!job) notFound();
 
-  const applications = await getApplications(current.slug, job.id);
+  const applications = await getApplications(current.slug, { jobId: job.id });
   const now = new Date();
   const cards = applications.map((application) => ({
     id: application.id,

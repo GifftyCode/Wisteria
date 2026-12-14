@@ -18,7 +18,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const job = await getJob(current.slug, (await params).id);
   if (!job) notFound();
   const applications = current.permissions.includes("applications:read")
-    ? await getApplications(current.slug, job.id)
+    ? await getApplications(current.slug, { jobId: job.id })
     : null;
 
   const facts = [
@@ -64,7 +64,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           {applications.length === 0 ? (
             <p className="mt-2 text-sm text-muted">None yet.</p>
           ) : (
-            <ApplicationList applications={applications} showJob={false} />
+            <ApplicationList applications={applications} timeZone={current.timeZone} showJob={false} />
           )}
         </Card>
       )}

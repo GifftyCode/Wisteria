@@ -28,7 +28,7 @@ export default async function CandidatesPage() {
         </Card>
       ) : (
         <Card>
-          <ApplicationList applications={applications} />
+          <ApplicationList applications={applications} timeZone={current.timeZone} />
         </Card>
       )}
     </div>

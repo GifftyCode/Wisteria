@@ -1,5 +1,6 @@
 /** Words on the public careers pages that candidates see. */
 export const careers = {
+  replyPromise: (company: string, days: number) => `${company} aims to reply within ${days} ${days === 1 ? "day" : "days"}.`,
   intro: (company: string) => `Find your place at ${company}.`,
   noJobs: { title: "No open roles right now", text: "Please check back soon." },
   noMatches: { title: "Nothing matches that", text: "Try fewer words or clear the filters." },

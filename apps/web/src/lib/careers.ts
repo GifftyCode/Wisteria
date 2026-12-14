@@ -3,7 +3,7 @@ import { apiUrl } from "./api-url";
 import type { Job } from "./session";
 
 export type PublicJob = Omit<Job, "status">;
-export type Company = { name: string; slug: string; industry: string | null; country: string };
+export type Company = { name: string; slug: string; industry: string | null; country: string; replyDays: number | null };
 
 /** Public data: no cookies are sent. Null means there is nothing to show. */
 async function getPublic<T>(path: string): Promise<T | null> {
