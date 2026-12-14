@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { BrandingForm } from "@/components/organisation/branding-form";
 import { FairReviewToggle } from "@/components/organisation/fair-review-toggle";
 import { ReplyPromiseForm } from "@/components/organisation/reply-promise-form";
 import { Card } from "@/components/ui/card";
@@ -19,6 +20,16 @@ export default async function SettingsPage() {
         <h1 className="font-display text-4xl font-semibold">Settings</h1>
         <p className="mt-2 text-muted">How {current.name} hires.</p>
       </div>
+      <Card>
+        <h2 className="mb-4 font-display text-xl font-semibold">Your careers page</h2>
+        <BrandingForm
+          key={current.slug}
+          slug={current.slug}
+          brandColour={current.brandColour}
+          about={current.about}
+          logo={current.logo}
+        />
+      </Card>
       <Card>
         <h2 className="mb-4 font-display text-xl font-semibold">Reply promise</h2>
         <ReplyPromiseForm key={current.slug} slug={current.slug} replyDays={current.replyDays} />
