@@ -351,3 +351,48 @@ export const scorecards = pgTable(
   },
   (table) => [primaryKey({ columns: [table.interviewId, table.userId] })],
 );
+
+export const offerStatus = pgEnum("offer_status", [
+  "draft",
+  "pending_approval",
+  "approved",
+  "sent",
+  "accepted",
+  "declined",
+  "withdrawn",
+]);
+
+export const offers = pgTable(
+  "offers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    salary: bigint("salary", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    salaryPeriod: salaryPeriod("salary_period").notNull(),
+    startDate: date("start_date"),
+    /** The last day the candidate can accept, on the company's calendar. */
+    expiresOn: date("expires_on").notNull(),
+    /** Anything else being offered, in the team's words. */
+    terms: text("terms"),
+    status: offerStatus("status").notNull().default("draft"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    /** The name the candidate typed to accept. A record of intent, not a certified signature. */
+    signedName: text("signed_name"),
+    declineReason: text("decline_reason"),
+    createdAt,
+  },
+  // One offer in play per application. Answered and withdrawn ones are kept as history.
+  (table) => [
+    uniqueIndex("offers_open_unique")
+      .on(table.applicationId)
+      .where(sql`${table.status} in ('draft', 'pending_approval', 'approved', 'sent')`),
+    index("offers_application_id_idx").on(table.applicationId, table.createdAt),
+  ],
+);
