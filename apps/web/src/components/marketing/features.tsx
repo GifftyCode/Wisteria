@@ -1,3 +1,4 @@
+import { Journey } from "@/components/ui/journey";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { features } from "@/content/landing";
@@ -76,27 +77,7 @@ export function Features() {
           title={tracker.title}
           text={tracker.text}
         >
-          <ol className="rounded-2xl bg-petal p-5">
-            {tracker.journey.map((item) => (
-              <li
-                key={item.step}
-                aria-current={item.state === "now" ? "step" : undefined}
-                className="relative pb-5 pl-8 text-sm last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:left-[0.4375rem] [&:not(:last-child)]:before:top-4 [&:not(:last-child)]:before:h-full [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-lilac"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-0 top-1 size-3.5 rounded-full border-2 border-plum ${
-                    item.state === "done" ? "bg-plum" : item.state === "now" ? "bg-petal ring-4 ring-lilac" : "bg-petal"
-                  }`}
-                />
-                <p className={item.state === "next" ? "text-muted" : "font-semibold"}>
-                  {item.step}
-                  {item.state === "done" && <span className="sr-only"> (done)</span>}
-                </p>
-                <p className="text-muted">{item.detail}</p>
-              </li>
-            ))}
-          </ol>
+          <Journey items={tracker.journey} />
         </FeatureCard>
 
         <FeatureCard
