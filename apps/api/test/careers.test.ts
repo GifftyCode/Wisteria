@@ -54,7 +54,7 @@ describe("public careers page", () => {
   it("lists only open roles to anyone", async () => {
     const res = await visitor().get(`/careers/${slug}`).expect(200);
 
-    expect(res.body.company).toEqual({ name: "Public Co", slug, industry: null, country: "NG" });
+    expect(res.body.company).toEqual({ name: "Public Co", slug, industry: null, country: "NG", replyDays: 7 });
     expect(res.body.jobs.map((job: { title: string }) => job.title)).toEqual(["Open role"]);
   });
 

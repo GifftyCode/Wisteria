@@ -288,3 +288,97 @@ describe("the pipeline", () => {
     expect((await theirs.activity()).notes).toHaveLength(1);
   });
 });
+
+describe("Candidate Care", () => {
+  const applied = async () => {
+    const company = await hiringCompany();
+    await send(company).expect(202);
+    const [candidate] = await list(company);
+    return { company, candidate, url: `${company.base}/${candidate.id}` };
+  };
+  const one = async (company: Company, id: string) => (await company.agent.get(`${company.base}/${id}`)).body.application;
+  const daysAhead = (date: string) => Math.round((new Date(date).getTime() - Date.now()) / 86_400_000);
+  const note = { lastContactedAt: null, subject: "An update", body: "We are still reading your application." };
+
+  it("promises a reply from the day someone applies, and says so", async () => {
+    outbox.length = 0;
+    const { company, candidate } = await applied();
+    expect(daysAhead(candidate.replyDueAt)).toBe(7);
+    await vi.waitFor(() => expect(outbox.at(-1)?.text).toContain("within 7 days"));
+    expect((await request(app).get(`/careers/${company.slug}`)).body.company.replyDays).toBe(7);
+  });
+
+  it("sends a reviewed message, keeps a copy and starts the next promise", async () => {
+    const { company, candidate, url } = await applied();
+    outbox.length = 0;
+    await company.agent.post(`${url}/messages`).send(note).expect(201);
+
+    expect(outbox.at(-1)).toMatchObject({ to: "tara@example.com", subject: "An update" });
+    expect(outbox.at(-1)?.replyTo).toContain("apply-owner-");
+    expect(outbox.at(-1)?.text).toContain("We are still reading your application.");
+    const found = await one(company, candidate.id);
+    expect(found.lastContactedAt).not.toBeNull();
+    expect(daysAhead(found.replyDueAt)).toBe(7);
+    const { messages } = (await company.agent.get(`${url}/activity`)).body;
+    expect(messages).toMatchObject([{ subject: "An update", by: "Ada Obi" }]);
+
+    // A colleague still looking at the old page cannot send a second one.
+    await company.agent.post(`${url}/messages`).send(note).expect(409);
+    expect(outbox).toHaveLength(1);
+  });
+
+  it("owes nothing after a final answer or once someone is hired", async () => {
+    const { company, candidate, url } = await applied();
+    await company.agent.post(`${url}/messages`).send({ ...note, closes: true }).expect(201);
+    expect((await one(company, candidate.id)).replyDueAt).toBeNull();
+
+    const other = await applied();
+    await other.company.agent.post(`${other.url}/stage`).send({ from: "applied", to: "rejected" }).expect(204);
+    // They have still not been told.
+    expect((await one(other.company, other.candidate.id)).replyDueAt).not.toBeNull();
+    await other.company.agent.post(`${other.url}/replied`).send({ lastContactedAt: null }).expect(204);
+    expect((await one(other.company, other.candidate.id)).replyDueAt).toBeNull();
+    await other.company.agent.post(`${other.url}/stage`).send({ from: "rejected", to: "interview" }).expect(204);
+    expect((await one(other.company, other.candidate.id)).replyDueAt).not.toBeNull();
+    await other.company.agent.post(`${other.url}/stage`).send({ from: "interview", to: "hired" }).expect(204);
+    expect((await one(other.company, other.candidate.id)).replyDueAt).toBeNull();
+  });
+
+  it("records nothing when the email cannot be sent", async () => {
+    const { company, candidate, url } = await applied();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const send = vi.spyOn(mailer, "send").mockRejectedValueOnce(new Error("Mail is down"));
+    await company.agent.post(`${url}/messages`).send(note).expect(500);
+    send.mockRestore();
+    logged.mockRestore();
+    expect((await one(company, candidate.id)).lastContactedAt).toBeNull();
+    expect((await company.agent.get(`${url}/activity`)).body.messages).toEqual([]);
+  });
+
+  it("lets owners change or switch off the promise", async () => {
+    const company = await hiringCompany();
+    await company.agent.patch(`/organisations/${company.slug}`).send({ replyDays: 0 }).expect(400);
+    await company.agent.patch(`/organisations/${company.slug}`).send({ replyDays: null }).expect(204);
+    await send(company).expect(202);
+    expect((await list(company))[0].replyDueAt).toBeNull();
+    expect((await company.agent.get(`${company.base}?awaitingReply=1`)).body.applications).toEqual([]);
+  });
+
+  it("is for verified people who manage applications, within their own company", async () => {
+    const { company, url } = await applied();
+    const other = await hiringCompany();
+    await other.agent.post(`${url}/messages`).send(note).expect(404);
+    await other.agent.post(`${other.base}/${url.split("/").at(-1)}/messages`).send(note).expect(404);
+
+    const setRole = (role: "hiring_manager" | "owner") =>
+      db.update(organisationMembers).set({ role }).where(eq(organisationMembers.organisationId, company.organisationId));
+    await setRole("hiring_manager");
+    await company.agent.post(`${url}/messages`).send(note).expect(403);
+    await company.agent.patch(`/organisations/${company.slug}`).send({ replyDays: 3 }).expect(403);
+
+    await setRole("owner");
+    const me = (await company.agent.get("/auth/me")).body.user;
+    await db.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, me.id));
+    await company.agent.post(`${url}/messages`).send(note).expect(403);
+  });
+});
