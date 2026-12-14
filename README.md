@@ -76,6 +76,7 @@ All paths are inside `apps/web/src`.
 | Prices, plans, currencies, sign-up links | `lib/pricing.ts` |
 | Colours | `app/globals.css` |
 | Candidate email templates, reply promise choices | `content/care.ts` |
+| Fair Review wording | `content/candidates.ts` |
 | Words on the candidate tracker | `content/tracker.ts` |
 
 ## Stack
