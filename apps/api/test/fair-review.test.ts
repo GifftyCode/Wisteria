@@ -120,7 +120,7 @@ describe("Fair Review", () => {
         currency: "NGN",
         salaryPeriod: "month",
         description: "A description that is comfortably long enough to publish.",
-        requirements: ["Patience"],
+        requirements: ["Taught maths", "Love teaching"],
       })
     ).body.job.id;
     await agent.post(`/organisations/${slug}/jobs/${jobId}/status`).send({ status: "published" });
@@ -150,11 +150,19 @@ describe("Fair Review", () => {
         (await agent.get(url)).body,
         (await agent.get(`${url}/activity`)).body,
         (await agent.get(`${url}/cv-text`)).body,
+        (await agent.get(`${url}/evidence`)).body,
       ]);
     const hidden = await everything();
     expect(hidden).not.toMatch(/amara|okafor|0803/i);
     expect(hidden).toContain("Taught maths for five years");
     expect(hidden).toContain("I love teaching");
+    expect((await agent.get(`${url}/evidence`)).body).toMatchObject({
+      cvReadable: true,
+      requirements: [
+        { status: "found", source: "cv" },
+        { status: "found", source: "message" },
+      ],
+    });
     expect((await list())[0]).toMatchObject({ hidden: true, name: `Candidate ${id.slice(0, 4).toUpperCase()}` });
     await agent.get(`${url}/cv`).expect(403);
 
