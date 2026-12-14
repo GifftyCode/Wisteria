@@ -57,6 +57,13 @@
       "when": 1797142608086,
       "tag": "0007_add_candidate_care",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797239886599,
+      "tag": "0008_add_tracker",
+      "breakpoints": true
     }
   ]
 }

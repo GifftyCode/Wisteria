@@ -231,6 +231,8 @@ export const applications = pgTable(
     /** When this person is next owed a reply. Null means nothing is owed. */
     replyDueAt: timestamp("reply_due_at", { withTimezone: true }),
     lastContactedAt: timestamp("last_contacted_at", { withTimezone: true }),
+    /** When they were told the answer. Until then their tracker never shows one. */
+    decisionSharedAt: timestamp("decision_shared_at", { withTimezone: true }),
     createdAt,
   },
   (table) => [
