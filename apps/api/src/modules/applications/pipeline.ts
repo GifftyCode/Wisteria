@@ -9,7 +9,7 @@ import {
   users,
 } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
-import { dueAfterMove } from "./care.js";
+import { closed, dueAfterMove } from "./care.js";
 
 type Stage = (typeof applicationStage.enumValues)[number];
 
@@ -32,7 +32,11 @@ export async function moveApplication(
 ) {
   await db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ stage: applications.stage, replyDueAt: applications.replyDueAt })
+      .select({
+        stage: applications.stage,
+        replyDueAt: applications.replyDueAt,
+        decisionSharedAt: applications.decisionSharedAt,
+      })
       .from(applications)
       .where(own(organisationId, id))
       .for("update");
@@ -42,8 +46,16 @@ export async function moveApplication(
     if (current.stage !== from) throw new HttpError(409, "Someone else has just moved this candidate. Please refresh.");
 
     const now = new Date();
-    const replyDueAt = dueAfterMove(from, to, current.replyDueAt, replyDays, now);
-    await tx.update(applications).set({ stage: to, stageChangedAt: now, replyDueAt }).where(eq(applications.id, id));
+    await tx
+      .update(applications)
+      .set({
+        stage: to,
+        stageChangedAt: now,
+        replyDueAt: dueAfterMove(to, current, replyDays, now),
+        // Back in the running, so an earlier answer no longer stands.
+        ...(!closed.includes(to) && { decisionSharedAt: null }),
+      })
+      .where(eq(applications.id, id));
     await tx.insert(applicationStageHistory).values({ applicationId: id, fromStage: from, toStage: to, changedBy: userId });
   });
 }

@@ -3,6 +3,7 @@ import type { Db } from "../../db/client.js";
 import { applications, applicationStage, candidateMessages, candidates } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import type { Mailer } from "../../mail/mailer.js";
+import { trackerLink } from "../tracker/link.js";
 import { candidateMessageEmail } from "./emails.js";
 
 /**
@@ -13,22 +14,23 @@ type Stage = (typeof applicationStage.enumValues)[number];
 
 /** Nobody is waiting for news once they are hired or have pulled out. */
 const settled: Stage[] = ["hired", "withdrawn"];
-const closed: Stage[] = [...settled, "rejected"];
+export const closed: Stage[] = [...settled, "rejected"];
 
 export const dueIn = (replyDays: number | null, from: Date) =>
   replyDays === null ? null : new Date(from.getTime() + replyDays * 86_400_000);
 
 /** A rejected person is still owed the news, so only replying clears their date. */
-export function dueAfterMove(from: Stage, to: Stage, current: Date | null, replyDays: number | null, now: Date) {
+export function dueAfterMove(
+  to: Stage,
+  { stage: from, replyDueAt, decisionSharedAt }: { stage: Stage; replyDueAt: Date | null; decisionSharedAt: Date | null },
+  replyDays: number | null,
+  now: Date,
+) {
   if (settled.includes(to)) return null;
   // Reopening a closed application starts a fresh promise.
-  if (closed.includes(from) && !closed.includes(to)) return current ?? dueIn(replyDays, now);
-  return current;
+  const reopened = (closed.includes(from) || decisionSharedAt !== null) && !closed.includes(to);
+  return reopened ? (replyDueAt ?? dueIn(replyDays, now)) : replyDueAt;
 }
-
-/** After hearing from us, people still in the running are promised another update. */
-const dueAfterReply = (stage: Stage, replyDays: number | null, now: Date) =>
-  closed.includes(stage) ? null : dueIn(replyDays, now);
 
 type Reply = {
   organisationId: string;
@@ -45,6 +47,7 @@ async function lockForReply(tx: Transaction, { organisationId, applicationId, la
     .select({
       stage: applications.stage,
       lastContactedAt: applications.lastContactedAt,
+      decisionSharedAt: applications.decisionSharedAt,
       candidateId: applications.candidateId,
     })
     .from(applications)
@@ -57,17 +60,34 @@ async function lockForReply(tx: Transaction, { organisationId, applicationId, la
   return current;
 }
 
-const recordReply = (tx: Transaction, reply: Reply, stage: Stage, now: Date) =>
-  tx
+/**
+ * People still waiting for an answer are promised another update. A `final` reply is
+ * the answer itself: nothing more is owed, and their tracker may now show it.
+ */
+function recordReply(
+  tx: Transaction,
+  reply: Reply,
+  current: Awaited<ReturnType<typeof lockForReply>>,
+  final: boolean,
+  now: Date,
+) {
+  const done = final || current.decisionSharedAt !== null || settled.includes(current.stage);
+  return tx
     .update(applications)
-    .set({ lastContactedAt: now, replyDueAt: dueAfterReply(stage, reply.replyDays, now) })
+    .set({
+      lastContactedAt: now,
+      replyDueAt: done ? null : dueIn(reply.replyDays, now),
+      ...(final && { decisionSharedAt: now }),
+    })
     .where(eq(applications.id, reply.applicationId));
+}
 
 /** For replies made another way, such as a phone call. */
 export async function markReplied(db: Db, reply: Reply) {
   await db.transaction(async (tx) => {
     const current = await lockForReply(tx, reply);
-    await recordReply(tx, reply, current.stage, new Date());
+    // Replying to someone already rejected means they have now been told.
+    await recordReply(tx, reply, current, current.stage === "rejected", new Date());
   });
 }
 
@@ -89,8 +109,8 @@ export async function sendMessage(
     const now = new Date();
     const { subject, body, closes } = message;
     await tx.insert(candidateMessages).values({ applicationId: reply.applicationId, sentBy: sender.id, subject, body });
-    await recordReply(tx, reply, closes ? "rejected" : current.stage, now);
+    await recordReply(tx, reply, current, closes, now);
     // Sent inside the transaction, so a failed send leaves no record claiming it went.
-    await mailer.send(candidateMessageEmail(candidate!.email, company, subject, body, sender));
+    await mailer.send(candidateMessageEmail(candidate!.email, company, subject, body, sender, trackerLink(reply.applicationId)));
   });
 }

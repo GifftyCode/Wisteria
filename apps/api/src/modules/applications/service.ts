@@ -8,6 +8,8 @@ import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { findOpenJob } from "../careers/service.js";
 import { dueIn } from "./care.js";
+import { trackerLink } from "../tracker/link.js";
+import { statusOf } from "../tracker/service.js";
 import { consentText } from "./consent.js";
 import type { inspectCv } from "./cv.js";
 import { alreadyAppliedEmail, applicationReceivedEmail } from "./emails.js";
@@ -32,7 +34,7 @@ export async function apply(
   await storage.save(key, cv.data);
 
   try {
-    const created = await db.transaction(async (tx) => {
+    const { id, created } = await db.transaction(async (tx) => {
       // The existing record is never overwritten by a stranger who knows the email address.
       await tx.insert(candidates).values({ organisationId: company.id, email }).onConflictDoNothing();
       const [candidate] = await tx
@@ -57,12 +59,18 @@ export async function apply(
         })
         .onConflictDoNothing()
         .returning({ id: applications.id });
-      return rows.length > 0;
-    });
-    if (!created) await storage.remove(key);
+      if (rows[0]) return { id: rows[0].id, created: true };
 
+      const [existing] = await tx
+        .select({ id: applications.id })
+        .from(applications)
+        .where(and(eq(applications.jobId, job.id), eq(applications.candidateId, candidate!.id)));
+      return { id: existing!.id, created: false };
+    });
+
+    if (!created) await storage.remove(key);
     const template = created ? applicationReceivedEmail : alreadyAppliedEmail;
-    return template(email, company.name, job.title, company.replyDays);
+    return template(email, company.name, job.title, company.replyDays, trackerLink(id));
   } catch (error) {
     await storage.remove(key);
     throw error;
@@ -95,6 +103,7 @@ const detail = {
   cvSize: applications.cvSize,
   consentText: applications.consentText,
   consentedAt: applications.consentedAt,
+  decisionSharedAt: applications.decisionSharedAt,
 };
 
 /** Newest first, or with `awaitingReply` only those owed a reply, most urgent first. */
@@ -129,7 +138,8 @@ export async function findApplication(db: Db, organisationId: string, id: string
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
     .where(own(organisationId, id));
   if (!found) throw new HttpError(404, "Not found");
-  return found;
+  const { decisionSharedAt, ...application } = found;
+  return { application, candidateSees: await statusOf(db, { ...application, decisionSharedAt }) };
 }
 
 export async function readCv(db: Db, storage: Storage, organisationId: string, id: string) {

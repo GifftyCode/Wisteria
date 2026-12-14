@@ -12,6 +12,7 @@ import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
 import { careersRoutes } from "./modules/careers/routes.js";
 import { invitationRoutes } from "./modules/organisations/invitation-routes.js";
 import { organisationRoutes } from "./modules/organisations/routes.js";
+import { trackerRoutes } from "./modules/tracker/routes.js";
 import { localStorage, type Storage } from "./storage/storage.js";
 
 type AppOptions = {
@@ -55,6 +56,7 @@ export function createApp({
   app.use("/invitations", invitationRoutes(db));
   app.use("/careers/:slug/jobs/:jobId/apply", applyRoutes(db, storage, mailer, applyLimit));
   app.use("/careers", careersRoutes(db));
+  app.use("/track", trackerRoutes(db));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

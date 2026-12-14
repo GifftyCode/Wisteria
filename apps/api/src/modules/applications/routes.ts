@@ -7,6 +7,7 @@ import { validate } from "../../http/validate.js";
 import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { can, requirePermission } from "../organisations/permissions.js";
+import { trackerLink } from "../tracker/link.js";
 import { markReplied, sendMessage } from "./care.js";
 import { addNote, applicationActivity, deleteNote, moveApplication } from "./pipeline.js";
 import { messageSchema, moveSchema, noteSchema, repliedSchema } from "./schemas.js";
@@ -34,7 +35,10 @@ export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, mess
 
   router.get("/:applicationId", read, async (req, res) => {
     const id = idParam(req.params.applicationId);
-    res.json({ application: await findApplication(db, res.locals.organisation.id, id) });
+    const { application, candidateSees } = await findApplication(db, res.locals.organisation.id, id);
+    // The link acts for the candidate, so only those who may write to them are given it.
+    const url = can(res.locals.organisation.role, "applications:manage") ? trackerLink(application.id) : null;
+    res.json({ application: { ...application, tracker: { ...candidateSees, url } } });
   });
 
   router.get("/:applicationId/cv", read, async (req, res) => {
