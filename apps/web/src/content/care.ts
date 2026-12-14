@@ -10,7 +10,7 @@ export type TemplateId = "update" | "shortlisted" | "interview" | "rejection";
 
 /**
  * `closes` marks a final answer, after which nothing more is owed.
- * {name}, {job} and {company} are filled in. Parts in [square brackets] are for the sender to write.
+ * {name}, {job} and {company} are filled in, and {when} and {where} from the next interview. Parts in [square brackets] are for the sender to write.
  */
 export const messageTemplates: Record<TemplateId, { label: string; closes: boolean; subject: string; body: string }> = {
   update: {
@@ -41,8 +41,8 @@ Kind regards`,
 
 We would like to meet you about {job} at {company}.
 
-When: [date and time]
-Where: [address or video link]
+When: {when}
+Where: {where}
 
 Please reply to confirm, or to suggest another time.
 
@@ -62,8 +62,10 @@ Kind regards`,
   },
 };
 
-export const fillTemplate = (text: string, values: { name: string; job: string; company: string }) =>
-  text.replace(/\{(name|job|company)\}/g, (_, key: keyof typeof values) => values[key]);
+export type TemplateValues = { name: string; job: string; company: string; when: string; where: string };
+
+export const fillTemplate = (text: string, values: TemplateValues) =>
+  text.replace(/\{(name|job|company|when|where)\}/g, (_, key: keyof TemplateValues) => values[key]);
 
 /** The template that suits where the person is now. */
 export function suggestedTemplate(stage: string): TemplateId {

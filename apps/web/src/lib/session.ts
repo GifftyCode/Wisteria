@@ -98,6 +98,45 @@ export type Evidence = {
   note: string;
 };
 
+type InterviewBase = {
+  id: string;
+  applicationId: string | null;
+  startsAt: string;
+  durationMinutes: number;
+  mode: "video" | "phone" | "in_person";
+  location: string;
+  status: "scheduled" | "cancelled";
+};
+
+export type PanelMember = { userId: string; name: string; sent: boolean };
+
+export type ApplicationInterview = InterviewBase & { panel: PanelMember[] };
+
+export type MyInterview = InterviewBase & { candidate: string; jobTitle: string; sent: boolean };
+
+export type Recommendation = "strong_yes" | "yes" | "no" | "strong_no";
+
+export type Scorecard = {
+  userId: string;
+  name: string;
+  ratings: { criterion: string; score: number | null }[];
+  recommendation: Recommendation;
+  notes: string | null;
+};
+
+export type InterviewView = InterviewBase & {
+  jobTitle: string;
+  candidate: string;
+  cvAvailable: boolean;
+  coverLetter: string | null;
+  criteria: string[];
+  panel: PanelMember[];
+  onPanel: boolean;
+  /** Colleagues' scorecards are held back until you send yours. */
+  locked: boolean;
+  scorecards: Scorecard[];
+};
+
 export type Member = { userId: string; name: string; email: string; role: Organisation["role"] };
 
 export type Invitation = { id: string; email: string; role: Organisation["role"]; expiresAt: string };
@@ -172,6 +211,20 @@ export async function getCvText(slug: string, id: string) {
 export async function getEvidence(slug: string, id: string) {
   const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/evidence`;
   return getAsVisitor<{ cvReadable: boolean; requirements: Evidence[] }>(path);
+}
+
+export async function getApplicationInterviews(slug: string, id: string) {
+  const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/interviews`;
+  return (await getAsVisitor<{ interviews: ApplicationInterview[] }>(path))?.interviews ?? [];
+}
+
+export async function getMyInterviews(slug: string) {
+  return (await getAsVisitor<{ interviews: MyInterview[] }>(`/organisations/${slug}/interviews`))?.interviews ?? [];
+}
+
+export async function getInterview(slug: string, id: string) {
+  const path = `/organisations/${slug}/interviews/${encodeURIComponent(id)}`;
+  return (await getAsVisitor<{ interview: InterviewView }>(path, { missingIsNull: true }))?.interview ?? null;
 }
 
 export async function getActivity(slug: string, id: string) {

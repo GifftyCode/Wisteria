@@ -17,8 +17,10 @@ describe("reply dates", () => {
 
 describe("message templates", () => {
   it("fills in names and leaves the sender's parts alone", () => {
-    const values = { name: "Tara", job: "Teacher", company: "Hiring Co" };
-    expect(fillTemplate("{name}, {job} at {company}: [date]", values)).toBe("Tara, Teacher at Hiring Co: [date]");
+    const values = { name: "Tara", job: "Teacher", company: "Hiring Co", when: "Friday", where: "Room 2" };
+    expect(fillTemplate("{name}, {job} at {company}: {when}, {where} [other]", values)).toBe(
+      "Tara, Teacher at Hiring Co: Friday, Room 2 [other]",
+    );
     expect(suggestedTemplate("rejected")).toBe("rejection");
     expect(suggestedTemplate("applied")).toBe("update");
   });
