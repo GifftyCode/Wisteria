@@ -26,7 +26,7 @@ pnpm db:migrate    # create the database tables
 pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
 ```
 
-While developing, emails (verification and password reset links) are printed in the `pnpm dev` terminal.
+While developing, emails (verification links, password resets and messages to candidates) are printed in the `pnpm dev` terminal.
 No email provider is connected yet, so production sends nothing.
 
 `pnpm test` needs the database running; it uses a separate `wisteria_test` database.
@@ -60,6 +60,7 @@ All paths are inside `apps/web/src`.
 | Section order, hidden sections, header links | `content/site.ts` |
 | Prices, plans, currencies, sign-up links | `lib/pricing.ts` |
 | Colours | `app/globals.css` |
+| Candidate email templates, reply promise choices | `content/care.ts` |
 
 ## Stack
 
