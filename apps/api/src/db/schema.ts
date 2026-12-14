@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -79,6 +79,8 @@ export const organisations = pgTable("organisations", {
   timeZone: text("time_zone").notNull(),
   /** Days within which candidates are promised a reply. Null means no promise is made. */
   replyDays: integer("reply_days").default(7),
+  /** Keeps identifying details from the team until a candidate is shortlisted or ruled out. */
+  fairReview: boolean("fair_review").notNull().default(false),
   createdAt,
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()

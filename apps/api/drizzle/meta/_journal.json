@@ -64,6 +64,13 @@
       "when": 1797239886599,
       "tag": "0008_add_tracker",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797241515015,
+      "tag": "0009_add_fair_review",
+      "breakpoints": true
     }
   ]
 }

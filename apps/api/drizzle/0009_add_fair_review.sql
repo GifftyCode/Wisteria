@@ -1,0 +1,1 @@
+ALTER TABLE "organisations" ADD COLUMN "fair_review" boolean DEFAULT false NOT NULL;
