@@ -6,6 +6,8 @@ import { HttpError } from "../../http/errors.js";
 import { validate } from "../../http/validate.js";
 import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
+import { scheduleSchema } from "../interviews/schemas.js";
+import { applicationInterviews, scheduleInterview } from "../interviews/service.js";
 import { can, requirePermission } from "../organisations/permissions.js";
 import { trackerLink } from "../tracker/link.js";
 import { redact } from "./fair-review.js";
@@ -56,6 +58,18 @@ export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, mess
   router.get("/:applicationId/evidence", read, async (req, res) => {
     const id = idParam(req.params.applicationId);
     res.json(await readEvidence(db, storage, res.locals.organisation, id));
+  });
+
+  router.get("/:applicationId/interviews", read, async (req, res) => {
+    const id = idParam(req.params.applicationId);
+    res.json({ interviews: await applicationInterviews(db, res.locals.organisation.id, id) });
+  });
+
+  router.post("/:applicationId/interviews", manage, async (req, res) => {
+    const id = idParam(req.params.applicationId);
+    const input = validate(scheduleSchema, req.body);
+    await scheduleInterview(db, mailer, res.locals.organisation, id, res.locals.user.id, input);
+    res.status(201).end();
   });
 
   router.delete("/:applicationId", requirePermission("applications:manage"), async (req, res) => {
