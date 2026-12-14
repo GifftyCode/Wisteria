@@ -15,7 +15,7 @@ export type CandidateOffer = {
 
 export type Tracked = {
   offer: CandidateOffer | null;
-  company: { name: string; slug: string };
+  company: { name: string; slug: string; brandColour: string | null; logo: string | null };
   jobTitle: string;
   appliedAt: string;
   timeZone: string;

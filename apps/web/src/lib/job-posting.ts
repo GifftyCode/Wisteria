@@ -10,7 +10,7 @@ const employment = {
 };
 
 /** schema.org JobPosting data, which search engines use to list vacancies. */
-export function jobPosting(company: Company, job: PublicJob) {
+export function jobPosting(company: Company, job: PublicJob, siteUrl?: string) {
   const description = [job.description, ...job.requirements.map((line) => `• ${line}`)].join("\n");
   const hasSalary = job.salaryMin !== null || job.salaryMax !== null;
 
@@ -22,7 +22,11 @@ export function jobPosting(company: Company, job: PublicJob) {
     datePosted: job.publishedAt?.slice(0, 10),
     validThrough: job.closesOn ?? undefined,
     employmentType: employment[job.employmentType],
-    hiringOrganization: { "@type": "Organization", name: company.name },
+    hiringOrganization: {
+      "@type": "Organization",
+      name: company.name,
+      logo: company.logo && siteUrl ? `${siteUrl}/api${company.logo}` : undefined,
+    },
     jobLocation: job.country
       ? {
           "@type": "Place",

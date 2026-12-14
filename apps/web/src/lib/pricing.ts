@@ -51,7 +51,7 @@ export const plans: Plan[] = [
     name: "Starter",
     audience: "Small businesses",
     price: { USD: 29, NGN: 25_000 },
-    features: ["3 active jobs", "3 team members", "Careers page", "Candidate Care"],
+    features: ["3 active jobs", "3 team members", "Branded careers page", "Candidate Care"],
   },
   {
     name: "Growth",

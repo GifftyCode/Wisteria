@@ -16,6 +16,10 @@ export type Organisation = {
   timeZone: string;
   replyDays: number | null;
   fairReview: boolean;
+  brandColour: string | null;
+  about: string | null;
+  /** A path under /api, or null. */
+  logo: string | null;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
   permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move" | "settings:manage" | "offers:approve")[];
 };

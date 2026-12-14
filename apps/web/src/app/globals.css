@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /* Design tokens: see docs/design/DESIGN.md */
-@theme inline {
+/* Not "inline": careers pages override these variables with a company's colour. */
+@theme {
   --color-ink: #2a1a5e;
   --color-iris: #33236d;
   --color-plum: #62529d;
