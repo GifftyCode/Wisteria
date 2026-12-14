@@ -90,6 +90,14 @@ export type StageChange = {
 
 export type SentMessage = { id: string; subject: string; body: string; by: string | null; createdAt: string };
 
+export type Evidence = {
+  requirement: string;
+  status: "found" | "unclear" | "missing";
+  quote: string | null;
+  source: "cv" | "message" | null;
+  note: string;
+};
+
 export type Member = { userId: string; name: string; email: string; role: Organisation["role"] };
 
 export type Invitation = { id: string; email: string; role: Organisation["role"]; expiresAt: string };
@@ -159,6 +167,11 @@ export async function getApplication(slug: string, id: string) {
 export async function getCvText(slug: string, id: string) {
   const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/cv-text`;
   return (await getAsVisitor<{ text: string | null }>(path))?.text ?? null;
+}
+
+export async function getEvidence(slug: string, id: string) {
+  const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/evidence`;
+  return getAsVisitor<{ cvReadable: boolean; requirements: Evidence[] }>(path);
 }
 
 export async function getActivity(slug: string, id: string) {

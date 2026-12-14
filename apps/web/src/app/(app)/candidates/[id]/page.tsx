@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CandidateStage } from "@/components/candidates/candidate-stage";
 import { DeleteApplication } from "@/components/candidates/delete-application";
+import { EvidenceLens } from "@/components/candidates/evidence-lens";
 import { Notes } from "@/components/candidates/notes";
 import { Reply } from "@/components/candidates/reply";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import { suggestedTemplate } from "@/content/care";
 import { tracker } from "@/content/tracker";
 import { formatMoment } from "@/lib/job-format";
 import { replyDue } from "@/lib/reply";
-import { getActivity, getApplication, getCvText, getCurrentUser, getWorkspace } from "@/lib/session";
+import { getActivity, getApplication, getCvText, getEvidence, getCurrentUser, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Candidate" };
 
@@ -25,10 +26,11 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   if (!current.permissions.includes("applications:read")) redirect("/today");
   const application = await getApplication(current.slug, (await params).id);
   if (!application) notFound();
-  const [user, activity, cvText] = await Promise.all([
+  const [user, activity, cvText, evidence] = await Promise.all([
     getCurrentUser(),
     getActivity(current.slug, application.id),
     application.hidden ? getCvText(current.slug, application.id) : null,
+    getEvidence(current.slug, application.id),
   ]);
   if (!user) redirect("/login");
   const due = application.replyDueAt ? replyDue(application.replyDueAt, new Date(), current.timeZone) : null;
@@ -106,6 +108,8 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
           </p>
         </Card>
       )}
+
+      {evidence && <EvidenceLens {...evidence} />}
 
       {application.coverLetter && (
         <Card>
