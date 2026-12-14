@@ -27,7 +27,19 @@ pnpm dev           # web http://localhost:3100, api http://localhost:4100/health
 ```
 
 While developing, emails (verification links, password resets and messages to candidates) are printed in the `pnpm dev` terminal.
-No email provider is connected yet, so production sends nothing.
+
+### Sending real email
+
+Any provider with SMTP works, such as Amazon SES, Postmark or Resend. Verify your sending domain with
+them (they will give you the SPF and DKIM records), then add to `apps/api/.env`:
+
+```
+SMTP_URL=smtp://username:password@smtp.example.com:587
+MAIL_FROM=hello@yourdomain.com
+```
+
+Percent-encode special characters in the username or password (`@` is `%40`). Check the settings with
+`pnpm mail:test you@example.com`. The API will not start in production without both.
 
 `pnpm test` needs the database running; it uses a separate `wisteria_test` database.
 
@@ -40,7 +52,7 @@ The web app forwards `/api` to the API but does not pass on the visitor's addres
 Set `APP_SECRET` (API) to at least 32 random characters, for example from `openssl rand -hex 32`.
 It signs the candidate tracker links, so changing it later breaks links already sent.
 
-Also set `SITE_URL` (web) to your public address, connect a real email provider, and back up
+Also set `SITE_URL` (web) to your public address, set `SMTP_URL` and `MAIL_FROM` (see above), and back up
 uploaded CVs (`UPLOAD_DIR`, by default `apps/api/uploads`). They are stored on local disk and are not
 virus scanned, so move to cloud storage with scanning before running more than one server.
 
