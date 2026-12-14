@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contrastWithWhite } from "../branding/colour.js";
 import { memberRole } from "../../db/schema.js";
 import { isCountry, isCurrency, isTimeZone } from "../../http/formats.js";
 
@@ -28,6 +29,18 @@ export const settingsSchema = z
     .nullable()
       .optional(),
     fairReview: z.boolean("Choose on or off").optional(),
+    brandColour: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i, "Choose a colour")
+      .refine((colour) => contrastWithWhite(colour) >= 4.5, "Choose a darker colour, so white text stays readable")
+      .nullable()
+      .optional(),
+    about: z
+      .string()
+      .trim()
+      .max(1000, "Keep this under 1,000 characters")
+      .transform((value) => value || null)
+      .optional(),
   })
   .refine((settings) => Object.keys(settings).length > 0, "Nothing to change");
 

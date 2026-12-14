@@ -5,6 +5,7 @@ import type { Db } from "../../db/client.js";
 import { isUniqueViolation } from "../../db/errors.js";
 import { organisationMembers, organisations, users } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
+import { brandingOf } from "../branding/service.js";
 import { permissionsFor } from "./permissions.js";
 import type { createOrganisationSchema, settingsSchema } from "./schemas.js";
 
@@ -32,6 +33,9 @@ const publicColumns = {
   timeZone: organisations.timeZone,
   replyDays: organisations.replyDays,
   fairReview: organisations.fairReview,
+  brandColour: organisations.brandColour,
+  about: organisations.about,
+  logoKey: organisations.logoKey,
   role: organisationMembers.role,
 };
 
@@ -44,8 +48,11 @@ const membershipsOf = (db: Db, userId: string, slug?: string) =>
     .where(and(eq(organisationMembers.userId, userId), slug === undefined ? undefined : eq(organisations.slug, slug)))
     .orderBy(asc(organisationMembers.createdAt));
 
-const withPermissions = <T extends { role: Parameters<typeof permissionsFor>[0] }>(organisation: T) => ({
+type Row = { role: Parameters<typeof permissionsFor>[0]; slug: string; logoKey: string | null; brandColour: string | null };
+
+const withPermissions = <T extends Row>({ logoKey, ...organisation }: T) => ({
   ...organisation,
+  ...brandingOf({ ...organisation, logoKey }),
   permissions: permissionsFor(organisation.role),
 });
 

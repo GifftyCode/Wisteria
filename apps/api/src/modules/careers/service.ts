@@ -3,6 +3,7 @@ import type { Db } from "../../db/client.js";
 import { jobs, organisations } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { todayIn } from "../../http/formats.js";
+import { brandingOf } from "../branding/service.js";
 import { consentText } from "../applications/consent.js";
 
 // Everything here is public. Columns are listed one by one so new private fields never leak by default.
@@ -40,12 +41,14 @@ const openJobs = (company: { id: string; timeZone: string }) =>
     or(isNull(jobs.closesOn), gte(jobs.closesOn, todayIn(company.timeZone))),
   );
 
-const publicCompany = ({ name, slug, industry, country, replyDays }: Awaited<ReturnType<typeof findCompany>>) => ({
-  name,
-  slug,
-  industry,
-  country,
-  replyDays,
+const publicCompany = (company: Awaited<ReturnType<typeof findCompany>>) => ({
+  name: company.name,
+  slug: company.slug,
+  industry: company.industry,
+  country: company.country,
+  replyDays: company.replyDays,
+  about: company.about,
+  ...brandingOf(company),
 });
 
 export async function careersPage(db: Db, slug: string) {

@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "../../db/client.js";
 import { applications, applicationStageHistory, jobs, offers, organisations } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
+import { brandingOf } from "../branding/service.js";
 import { offerForCandidate } from "../offers/service.js";
 import { candidateStatus } from "./status.js";
 
@@ -29,6 +30,8 @@ export async function trackApplication(db: Db, applicationId: string) {
       jobTitle: jobs.title,
       company: organisations.name,
       slug: organisations.slug,
+      logoKey: organisations.logoKey,
+      brandColour: organisations.brandColour,
       timeZone: organisations.timeZone,
     })
     .from(applications)
@@ -39,7 +42,7 @@ export async function trackApplication(db: Db, applicationId: string) {
 
   const status = await statusOf(db, found);
   return {
-    company: { name: found.company, slug: found.slug },
+    company: { name: found.company, slug: found.slug, ...brandingOf(found) },
     jobTitle: found.jobTitle,
     appliedAt: found.appliedAt,
     timeZone: found.timeZone,
