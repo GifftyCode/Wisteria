@@ -9,7 +9,7 @@ export const hero = {
   eyebrow: "Recruitment, gently done",
   title: "Hire with care.",
   accent: "Decide with proof.",
-  text: "One calm place to post jobs, meet candidates and make offers, where AI shows its evidence and your team makes every decision.",
+  text: "One calm place to post jobs, meet candidates and make offers, where every requirement is shown with its proof and your team makes every decision.",
   action: "Try the Evidence Lens",
   footnote: "No mystery match score. No automatic rejections.",
 };
@@ -66,7 +66,7 @@ export const features = {
   text: "Four quiet ideas that change how hiring feels.",
   today: {
     title: "Today, not a dashboard",
-    text: "Open to a short list of what needs you now. The charts are there when you want them.",
+    text: "Open to a short list of what needs you now, not a wall of charts.",
     tasks,
   },
   care: {
@@ -105,7 +105,7 @@ export const howItWorks = {
     {
       title: "Open the role",
       text: "Describe the job once, agree what really matters and publish it to your own careers page.",
-      outcome: "Your team agrees the requirements first",
+      outcome: "Requirements are written down first",
     },
     {
       title: "Welcome applicants",
@@ -115,12 +115,12 @@ export const howItWorks = {
     {
       title: "Decide together",
       text: "Review the evidence, interview with shared scorecards and compare notes side by side.",
-      outcome: "Reasons are recorded, not just verdicts",
+      outcome: "Notes and scores stay with each candidate",
     },
     {
       title: "Make the offer",
       text: "Approve, send and track the offer, then let everyone else know with kindness.",
-      outcome: "Everyone gets an answer",
+      outcome: "Nobody is forgotten",
     },
   ],
 };
@@ -128,7 +128,7 @@ export const howItWorks = {
 export const pricingSection = {
   title: "Simple plans",
   accent: "that grow with you.",
-  text: "Pay in the currency that suits you. Change plans whenever you need to.",
+  text: "Pay in the currency that suits you.",
   highlightLabel: "Recommended",
 };
 

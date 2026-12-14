@@ -35,6 +35,8 @@ export type Plan = {
   /** "trial" is free, "custom" is quoted by sales, otherwise the monthly price per currency. */
   price: Record<Currency, number> | "trial" | "custom";
   features: string[];
+  /** Planned but not built. Move each into `features` only once customers can use it. */
+  comingSoon?: string[];
   highlighted?: boolean;
 };
 
@@ -49,7 +51,7 @@ export const plans: Plan[] = [
     name: "Starter",
     audience: "Small businesses",
     price: { USD: 29, NGN: 25_000 },
-    features: ["3 active jobs", "3 team members", "Branded careers page", "Candidate Care"],
+    features: ["3 active jobs", "3 team members", "Careers page", "Candidate Care"],
   },
   {
     name: "Growth",
@@ -62,19 +64,22 @@ export const plans: Plan[] = [
     name: "Business",
     audience: "Established organisations",
     price: { USD: 249, NGN: 220_000 },
-    features: ["50 active jobs", "30 team members", "Workflow automation", "Advanced analytics"],
+    features: ["50 active jobs", "30 team members"],
+    comingSoon: ["Workflow automation", "Advanced analytics"],
   },
   {
     name: "Agency",
     audience: "Recruitment agencies",
     price: { USD: 199, NGN: 180_000 },
-    features: ["Multiple client workspaces", "Client portal", "Placement tracking", "Your own branding"],
+    features: ["Multiple client workspaces"],
+    comingSoon: ["Client portal", "Placement tracking", "Your own branding"],
   },
   {
     name: "Enterprise",
     audience: "Large organisations",
     price: "custom",
-    features: ["Single sign-on", "Custom permissions", "API access", "Dedicated support"],
+    features: ["Dedicated support"],
+    comingSoon: ["Single sign-on", "Custom permissions", "API access"],
   },
 ];
 

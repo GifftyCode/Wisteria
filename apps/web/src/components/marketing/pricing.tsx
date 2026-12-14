@@ -81,6 +81,14 @@ function PlanCard({ plan, currency, billing }: { plan: Plan; currency: Currency;
             {feature}
           </li>
         ))}
+        {plan.comingSoon?.map((feature) => (
+          <li key={feature} className="flex gap-2 text-muted">
+            <span aria-hidden="true">○</span>
+            <span>
+              {feature} <span className="text-xs">(coming soon)</span>
+            </span>
+          </li>
+        ))}
       </ul>
       <div className="mt-auto">
         {href ? (
