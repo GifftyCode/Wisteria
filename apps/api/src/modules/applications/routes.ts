@@ -12,7 +12,7 @@ import { redact } from "./fair-review.js";
 import { markReplied, sendMessage } from "./care.js";
 import { addNote, applicationActivity, deleteNote, moveApplication } from "./pipeline.js";
 import { messageSchema, moveSchema, noteSchema, repliedSchema } from "./schemas.js";
-import { deleteApplication, findApplication, identify, listApplications, readCv, readCvText } from "./service.js";
+import { deleteApplication, findApplication, identify, listApplications, readCv, readCvText, readEvidence } from "./service.js";
 
 /** Mounted under one organisation, after `requireUser` and `requireMembership`. */
 export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, messageLimit: number) {
@@ -51,6 +51,11 @@ export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, mess
   router.get("/:applicationId/cv-text", read, async (req, res) => {
     const id = idParam(req.params.applicationId);
     res.json({ text: await readCvText(db, storage, res.locals.organisation, id) });
+  });
+
+  router.get("/:applicationId/evidence", read, async (req, res) => {
+    const id = idParam(req.params.applicationId);
+    res.json(await readEvidence(db, storage, res.locals.organisation, id));
   });
 
   router.delete("/:applicationId", requirePermission("applications:manage"), async (req, res) => {

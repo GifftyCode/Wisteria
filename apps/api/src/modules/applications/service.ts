@@ -9,6 +9,7 @@ import type { Storage } from "../../storage/storage.js";
 import { findOpenJob } from "../careers/service.js";
 import { dueIn } from "./care.js";
 import { cvText } from "./cv-text.js";
+import { findEvidence } from "./evidence.js";
 import { alias, isHidden, redact } from "./fair-review.js";
 import { trackerLink } from "../tracker/link.js";
 import { statusOf } from "../tracker/service.js";
@@ -198,6 +199,24 @@ export async function readCvText(db: Db, storage: Storage, organisation: Organis
   const found = await identify(db, organisation, id);
   const text = await cvText(await storage.read(found.key), found.type);
   return text && found.hidden ? redact(text, found) : text;
+}
+
+/** Each of the job's requirements beside what the candidate wrote about it. */
+export async function readEvidence(db: Db, storage: Storage, organisation: Organisation, id: string) {
+  const person = await identify(db, organisation, id);
+  const [row] = await db
+    .select({ requirements: jobs.requirements, coverLetter: applications.coverLetter })
+    .from(applications)
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .where(own(organisation.id, id));
+
+  const text = await cvText(await storage.read(person.key), person.type);
+  const found = findEvidence(row!.requirements, text, row!.coverLetter);
+  // Matched on the original words, then anything identifying is taken out of what is quoted.
+  const requirements = person.hidden
+    ? found.map((item) => ({ ...item, quote: item.quote && redact(item.quote, person) }))
+    : found;
+  return { cvReadable: text !== null, requirements };
 }
 
 /** Erases an application and its CV, and the person too if nothing else of theirs remains. */
