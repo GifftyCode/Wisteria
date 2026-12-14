@@ -8,12 +8,12 @@ import { Reply } from "@/components/candidates/reply";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { stageLabels } from "@/content/candidates";
+import { fairReview, stageLabels } from "@/content/candidates";
 import { suggestedTemplate } from "@/content/care";
 import { tracker } from "@/content/tracker";
 import { formatMoment } from "@/lib/job-format";
 import { replyDue } from "@/lib/reply";
-import { getActivity, getApplication, getCurrentUser, getWorkspace } from "@/lib/session";
+import { getActivity, getApplication, getCvText, getCurrentUser, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Candidate" };
 
@@ -25,7 +25,11 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   if (!current.permissions.includes("applications:read")) redirect("/today");
   const application = await getApplication(current.slug, (await params).id);
   if (!application) notFound();
-  const [user, activity] = await Promise.all([getCurrentUser(), getActivity(current.slug, application.id)]);
+  const [user, activity, cvText] = await Promise.all([
+    getCurrentUser(),
+    getActivity(current.slug, application.id),
+    application.hidden ? getCvText(current.slug, application.id) : null,
+  ]);
   if (!user) redirect("/login");
   const due = application.replyDueAt ? replyDue(application.replyDueAt, new Date(), current.timeZone) : null;
 
@@ -51,38 +55,57 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
         )}
       </div>
 
-      <Card>
-        <dl className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm text-muted">Email</dt>
-            <dd>
-              <a href={`mailto:${application.email}`} className="font-semibold text-plum hover:underline">
-                {application.email}
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted">Phone</dt>
-            <dd className="font-semibold">{application.phone ?? "Not given"}</dd>
-          </div>
-          {application.link && (
-            <div className="sm:col-span-2">
-              <dt className="text-sm text-muted">Link</dt>
+      {application.hidden ? (
+        <Card className="space-y-4">
+          <p className="rounded-2xl bg-lilac px-4 py-3 text-sm font-medium">{fairReview.notice}</p>
+          <h2 className="font-display text-xl font-semibold">Their CV</h2>
+          {cvText ? (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="CV text"
+              className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap rounded-2xl bg-mist px-4 py-3 text-sm leading-relaxed"
+            >
+              {cvText}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">{fairReview.unreadable}</p>
+          )}
+        </Card>
+      ) : (
+        <Card>
+          <dl className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-muted">Email</dt>
               <dd>
-                <a href={application.link} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-plum hover:underline">
-                  {application.link}
+                <a href={`mailto:${application.email}`} className="font-semibold text-plum hover:underline">
+                  {application.email}
                 </a>
               </dd>
             </div>
-          )}
-        </dl>
-        <a href={`/api/organisations/${current.slug}/applications/${application.id}/cv`} className={buttonClasses("primary", "mt-6")}>
-          Download CV
-        </a>
-        <p className="mt-2 text-sm text-muted">
-          {application.cvName} · {Math.max(1, Math.round(application.cvSize / 1024))} KB. Files are not virus scanned yet.
-        </p>
-      </Card>
+            <div>
+              <dt className="text-sm text-muted">Phone</dt>
+              <dd className="font-semibold">{application.phone ?? "Not given"}</dd>
+            </div>
+            {application.link && (
+              <div className="sm:col-span-2">
+                <dt className="text-sm text-muted">Link</dt>
+                <dd>
+                  <a href={application.link} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-plum hover:underline">
+                    {application.link}
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+          <a href={`/api/organisations/${current.slug}/applications/${application.id}/cv`} className={buttonClasses("primary", "mt-6")}>
+            Download CV
+          </a>
+          <p className="mt-2 text-sm text-muted">
+            {application.cvName} · {Math.max(1, Math.round(application.cvSize / 1024))} KB. Files are not virus scanned yet.
+          </p>
+        </Card>
+      )}
 
       {application.coverLetter && (
         <Card>
@@ -136,10 +159,11 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
           <Reply
             key={`${application.stage} ${application.lastContactedAt}`}
             path={`/organisations/${current.slug}/applications/${application.id}`}
-            to={application.email}
+            to={application.hidden ? "this candidate" : application.email}
             lastContactedAt={application.lastContactedAt}
             suggested={suggestedTemplate(application.stage)}
-            values={{ name: application.name.split(" ")[0]!, job: application.jobTitle, company: current.name }}
+            // While hidden, the server fills the name in as the message is sent.
+            values={{ name: application.hidden ? "{name}" : application.name.split(" ")[0]!, job: application.jobTitle, company: current.name }}
             emailVerified={user.emailVerified}
           />
         )}

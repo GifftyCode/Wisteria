@@ -95,6 +95,7 @@ export function Reply({ path, to, lastContactedAt, suggested, values, emailVerif
       <div className="space-y-3">
         <p className="text-sm text-muted">
           To <strong className="text-ink">{to}</strong>. Their answer will come to your email address.
+          {values.name === "{name}" && " Their first name replaces {name} when it is sent."}
         </p>
         <div className="rounded-2xl bg-mist px-4 py-3">
           <p className="font-semibold">{draft.subject}</p>
