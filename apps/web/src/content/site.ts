@@ -17,5 +17,8 @@ export const signInLink = { label: "Sign in", href: "/login" };
 
 export const headerAction = { label: "See it work", href: "#evidence-lens" };
 
-/** Footer links such as privacy and terms. Add entries once those pages exist. */
-export const legalLinks: { label: string; href: string }[] = [];
+/** Footer links. The pages' words are in `content/legal.ts`. */
+export const legalLinks = [
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
+];
