@@ -3,6 +3,7 @@ import type { Db } from "../../db/client.js";
 import { applications, applicationStage, candidateMessages, candidates } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import type { Mailer } from "../../mail/mailer.js";
+import { hasOffer } from "../offers/queries.js";
 import { trackerLink } from "../tracker/link.js";
 import { candidateMessageEmail } from "./emails.js";
 
@@ -102,6 +103,9 @@ export async function sendMessage(
 ) {
   await db.transaction(async (tx) => {
     const current = await lockForReply(tx, reply);
+    if (message.closes && (await hasOffer(tx, reply.applicationId, ["sent"]))) {
+      throw new HttpError(409, "Withdraw their offer first");
+    }
     const [candidate] = await tx
       .select({ email: candidates.email })
       .from(candidates)

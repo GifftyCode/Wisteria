@@ -18,7 +18,7 @@ const amount = z
   .max(1e12, "That salary is too large");
 
 // People type "600,000", so separators are removed first. Anything else unreadable is an error, never dropped.
-const salary = z.preprocess(
+export const salary = z.preprocess(
   (value) => {
     if (typeof value !== "string") return value ?? null;
     const digits = value.replace(/[\s,]/g, "");

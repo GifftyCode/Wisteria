@@ -1,7 +1,8 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "../../db/client.js";
-import { applications, applicationStageHistory, jobs, organisations } from "../../db/schema.js";
+import { applications, applicationStageHistory, jobs, offers, organisations } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
+import { offerForCandidate } from "../offers/service.js";
 import { candidateStatus } from "./status.js";
 
 const historyOf = (db: Db, applicationId: string) =>
@@ -43,6 +44,8 @@ export async function trackApplication(db: Db, applicationId: string) {
     appliedAt: found.appliedAt,
     timeZone: found.timeZone,
     replyDueAt: status.outcome ? null : found.replyDueAt,
+    // Never shown beside a refusal, which would make no sense to read.
+    offer: status.outcome === "not_going_forward" ? null : await offerForCandidate(db, applicationId, found.timeZone),
     ...status,
   };
 }
@@ -60,6 +63,10 @@ export async function withdrawApplication(db: Db, applicationId: string) {
       throw new HttpError(409, "This application is already closed");
     }
 
+    await tx
+      .update(offers)
+      .set({ status: "declined", respondedAt: new Date() })
+      .where(and(eq(offers.applicationId, applicationId), eq(offers.status, "sent")));
     await tx
       .update(applications)
       .set({ stage: "withdrawn", stageChangedAt: new Date(), replyDueAt: null })

@@ -9,6 +9,7 @@ import type { Storage } from "../../storage/storage.js";
 import { scheduleSchema } from "../interviews/schemas.js";
 import { applicationInterviews, scheduleInterview } from "../interviews/service.js";
 import { can, requirePermission } from "../organisations/permissions.js";
+import { hasOffer } from "../offers/queries.js";
 import { trackerLink } from "../tracker/link.js";
 import { redact } from "./fair-review.js";
 import { markReplied, sendMessage } from "./care.js";
@@ -40,7 +41,10 @@ export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, mess
     const id = idParam(req.params.applicationId);
     const { application, candidateSees } = await findApplication(db, res.locals.organisation, id);
     // The link acts for the candidate, so only those who may write to them are given it.
-    const url = can(res.locals.organisation.role, "applications:manage") ? trackerLink(application.id) : null;
+    // Once an offer is out, the link can accept it, so it stays with the candidate.
+    const mayOpen =
+      can(res.locals.organisation.role, "applications:manage") && !(await hasOffer(db, id, ["sent", "accepted"]));
+    const url = mayOpen ? trackerLink(application.id) : null;
     res.json({ application: { ...application, tracker: { ...candidateSees, url } } });
   });
 

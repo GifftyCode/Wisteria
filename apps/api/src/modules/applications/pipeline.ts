@@ -9,6 +9,7 @@ import {
   users,
 } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
+import { hasOffer } from "../offers/queries.js";
 import { closed, dueAfterMove } from "./care.js";
 
 type Stage = (typeof applicationStage.enumValues)[number];
@@ -23,10 +24,11 @@ async function assertOwn(db: Db, organisationId: string, id: string) {
 }
 
 export async function moveApplication(
-  db: Db,
+  db: Pick<Db, "transaction">,
   organisationId: string,
   id: string,
-  userId: string,
+  /** Null when the candidate did it themselves. */
+  userId: string | null,
   { from, to }: { from: Stage; to: Stage },
   replyDays: number | null,
 ) {
@@ -44,6 +46,11 @@ export async function moveApplication(
     if (current.stage === to) return;
     // The mover was looking at old information, so ask them to look again.
     if (current.stage !== from) throw new HttpError(409, "Someone else has just moved this candidate. Please refresh.");
+
+    // Closing them would quietly strand an offer they are still holding.
+    if ((to === "rejected" || to === "withdrawn") && (await hasOffer(tx, id, ["sent"]))) {
+      throw new HttpError(409, "Withdraw their offer first");
+    }
 
     const now = new Date();
     await tx

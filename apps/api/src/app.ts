@@ -56,7 +56,7 @@ export function createApp({
   app.use("/invitations", invitationRoutes(db));
   app.use("/careers/:slug/jobs/:jobId/apply", applyRoutes(db, storage, mailer, applyLimit));
   app.use("/careers", careersRoutes(db));
-  app.use("/track", trackerRoutes(db));
+  app.use("/track", trackerRoutes(db, mailer));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
