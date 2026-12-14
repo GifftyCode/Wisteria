@@ -6,15 +6,19 @@ import { DeleteApplication } from "@/components/candidates/delete-application";
 import { EvidenceLens } from "@/components/candidates/evidence-lens";
 import { Notes } from "@/components/candidates/notes";
 import { Reply } from "@/components/candidates/reply";
+import { CancelInterview } from "@/components/interviews/cancel-interview";
+import { ScheduleForm } from "@/components/interviews/schedule-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fairReview, stageLabels } from "@/content/candidates";
 import { suggestedTemplate } from "@/content/care";
 import { tracker } from "@/content/tracker";
+import { modes } from "@/content/interviews";
+import { formatWhen } from "@/lib/interview-time";
 import { formatMoment } from "@/lib/job-format";
 import { replyDue } from "@/lib/reply";
-import { getActivity, getApplication, getCvText, getEvidence, getCurrentUser, getWorkspace } from "@/lib/session";
+import { getActivity, getApplication, getApplicationInterviews, getMembers, getCvText, getEvidence, getCurrentUser, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Candidate" };
 
@@ -26,14 +30,20 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   if (!current.permissions.includes("applications:read")) redirect("/today");
   const application = await getApplication(current.slug, (await params).id);
   if (!application) notFound();
-  const [user, activity, cvText, evidence] = await Promise.all([
+  const canManage = current.permissions.includes("applications:manage");
+  const [user, activity, cvText, evidence, interviews, members] = await Promise.all([
     getCurrentUser(),
     getActivity(current.slug, application.id),
     application.hidden ? getCvText(current.slug, application.id) : null,
     getEvidence(current.slug, application.id),
+    getApplicationInterviews(current.slug, application.id),
+    canManage ? getMembers(current.slug) : [],
   ]);
   if (!user) redirect("/login");
   const due = application.replyDueAt ? replyDue(application.replyDueAt, new Date(), current.timeZone) : null;
+
+  const upcoming = interviews.find((item) => item.status === "scheduled" && new Date(item.startsAt) > new Date());
+  const open = !["rejected", "withdrawn", "hired"].includes(application.stage);
 
   return (
     <div className="space-y-6">
@@ -119,6 +129,48 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
       )}
 
       <Card className="space-y-4">
+        <h2 className="font-display text-xl font-semibold">Interviews</h2>
+        {interviews.length === 0 && <p className="text-sm text-muted">None arranged.</p>}
+        <ul className="space-y-2">
+          {interviews.map((item) => (
+            <li key={item.id} className="rounded-2xl bg-mist px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/interviews/${item.id}`} className="text-sm font-semibold text-plum hover:underline">
+                  {formatWhen(item.startsAt, current.timeZone)}
+                </Link>
+                {item.status === "cancelled" ? (
+                  <Badge tone="blush">Cancelled</Badge>
+                ) : (
+                  <Badge>
+                    {item.panel.filter((member) => member.sent).length} of {item.panel.length} scored
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-muted">
+                {modes[item.mode]} with {item.panel.map((member) => member.name).join(", ")}
+              </p>
+              {canManage && item.status === "scheduled" && new Date(item.startsAt) > new Date() && (
+                <div className="mt-2">
+                  <CancelInterview path={`/organisations/${current.slug}/interviews/${item.id}/cancel`} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {canManage &&
+          open &&
+          (application.hidden ? (
+            <p className="text-sm text-muted">Shortlist them to arrange an interview.</p>
+          ) : (
+            <ScheduleForm
+              path={`/organisations/${current.slug}/applications/${application.id}/interviews`}
+              members={members}
+              timeZone={current.timeZone}
+            />
+          ))}
+      </Card>
+
+      <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold">Keeping them informed</h2>
           {due && <Badge tone={due.tone}>{due.label}</Badge>}
@@ -161,13 +213,17 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
         )}
         {current.permissions.includes("applications:manage") && (
           <Reply
-            key={`${application.stage} ${application.lastContactedAt}`}
+            key={`${application.stage} ${application.lastContactedAt} ${upcoming?.id}`}
             path={`/organisations/${current.slug}/applications/${application.id}`}
             to={application.hidden ? "this candidate" : application.email}
             lastContactedAt={application.lastContactedAt}
             suggested={suggestedTemplate(application.stage)}
             // While hidden, the server fills the name in as the message is sent.
-            values={{ name: application.hidden ? "{name}" : application.name.split(" ")[0]!, job: application.jobTitle, company: current.name }}
+            values={{ name: application.hidden ? "{name}" : application.name.split(" ")[0]!, job: application.jobTitle,
+              company: current.name,
+              when: upcoming ? formatWhen(upcoming.startsAt, current.timeZone) : "[date and time]",
+              where: upcoming ? upcoming.location : "[address or video link]",
+            }}
             emailVerified={user.emailVerified}
           />
         )}

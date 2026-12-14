@@ -6,7 +6,7 @@ import { Field } from "@/components/auth/field";
 import { SelectField } from "@/components/auth/select-field";
 import { TextareaField } from "@/components/auth/textarea-field";
 import { Button } from "@/components/ui/button";
-import { fillTemplate, messageTemplates, type TemplateId } from "@/content/care";
+import { fillTemplate, messageTemplates, type TemplateId, type TemplateValues } from "@/content/care";
 import { request, type ApiError } from "@/lib/api";
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
   to: string;
   lastContactedAt: string | null;
   suggested: TemplateId;
-  values: { name: string; job: string; company: string };
+  values: TemplateValues;
   emailVerified: boolean;
 };
 

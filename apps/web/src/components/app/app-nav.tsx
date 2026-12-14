@@ -47,6 +47,7 @@ export function WorkspaceSwitcher({ current, options }: { current: string; optio
         // A single job belongs to the old company, so go back to the list.
         const detail = /^\/(jobs|candidates)\//.exec(pathname);
         if (detail) router.push(`/${detail[1]}`);
+        if (pathname.startsWith("/interviews/")) router.push("/today");
         router.refresh();
       }}
       className="max-w-48 truncate rounded-full border border-lilac bg-petal px-3 py-2 text-sm font-semibold"
