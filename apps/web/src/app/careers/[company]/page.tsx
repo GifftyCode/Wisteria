@@ -28,6 +28,7 @@ export default async function CareersPage({ params }: Props) {
         {careers.intro(page.company.name)}
       </h1>
       {page.company.industry && <p className="mt-3 text-muted">{page.company.industry}</p>}
+      {page.company.about && <p className="mt-4 max-w-2xl whitespace-pre-line leading-relaxed">{page.company.about}</p>}
       <div className="mt-10">
         <JobBoard company={page.company.slug} jobs={page.jobs} />
       </div>

@@ -41,7 +41,7 @@ export default async function PublicJobPage({ params }: Props) {
 
   return (
     <CareersShell company={company}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(jobPosting(company, job)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(jobPosting(company, job, siteUrl)) }} />
       <Link href={`/careers/${company.slug}`} className="text-sm font-semibold text-plum hover:underline">
         ← All roles
       </Link>
