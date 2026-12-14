@@ -4,7 +4,7 @@ import { brand } from "@/lib/brand";
 import type { Company } from "@/lib/careers";
 
 /** The company's name leads; the product only signs the footer. */
-export function CareersShell({ company, children }: { company: Company; children: React.ReactNode }) {
+export function CareersShell({ company, children }: { company: Pick<Company, "name" | "slug">; children: React.ReactNode }) {
   return (
     <div className="relative isolate flex min-h-screen flex-col">
       <div className="absolute inset-x-0 top-0 -z-10 h-80 bg-linear-to-b from-lilac to-transparent" />

@@ -12,6 +12,6 @@ export const careers = {
     checkFields: "Please check the highlighted fields",
     tooLarge: "Your CV must be under 5 MB",
     sentTitle: "Application sent",
-    sentText: (company: string) => `Thank you. We have emailed you a confirmation, and ${company} will be in touch.`,
+    sentText: (company: string) => `Thank you. We have emailed you a confirmation with a private link to follow your application. ${company} will be in touch.`,
   },
 };
