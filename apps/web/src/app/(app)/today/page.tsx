@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { lookAheadDays } from "@/content/care";
 import { formatWhen } from "@/lib/interview-time";
 import { replyDue } from "@/lib/reply";
-import { getApplications, getCurrentUser, getMyInterviews, getWorkspace } from "@/lib/session";
+import { getApplications, getCurrentUser, getMyInterviews, getOffersToApprove, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -29,6 +29,8 @@ export default async function TodayPage() {
     ? await Promise.all([getApplications(current.slug), getApplications(current.slug, { awaitingReply: true })])
     : [[], []];
   const interviews = await getMyInterviews(current.slug);
+  const approvals = current.permissions.includes("offers:approve") ? await getOffersToApprove(current.slug) : [];
+  const busy = interviews.length > 0 || approvals.length > 0;
   const now = new Date();
   const daysLeft = (dueAt: string) => replyDue(dueAt, now, current.timeZone).left;
   const due = owed.filter((application) => daysLeft(application.replyDueAt!) <= lookAheadDays);
@@ -44,8 +46,23 @@ export default async function TodayPage() {
         {current.name} · signed in as {user.email}
       </p>
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
-      {interviews.length > 0 && (
+      {approvals.length > 0 && (
         <Card className="mt-10">
+          <h2 className="font-display text-xl font-semibold">Offers to approve ({approvals.length})</h2>
+          <ul className="divide-y divide-lilac">
+            {approvals.map((item) => (
+              <li key={item.applicationId}>
+                <Link href={`/candidates/${item.applicationId}`} className="block rounded-2xl py-4 hover:bg-mist">
+                  <p className="font-semibold">{item.name}</p>
+                  <p className="text-sm text-muted">{item.jobTitle}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {interviews.length > 0 && (
+        <Card className={approvals.length > 0 ? "mt-6" : "mt-10"}>
           <h2 className="font-display text-xl font-semibold">Your interviews ({interviews.length})</h2>
           <ul className="divide-y divide-lilac">
             {interviews.map((item) => (
@@ -65,20 +82,20 @@ export default async function TodayPage() {
         </Card>
       )}
       {due.length > 0 && (
-        <Card className={interviews.length > 0 ? "mt-6" : "mt-10"}>
+        <Card className={busy ? "mt-6" : "mt-10"}>
           <h2 className="font-display text-xl font-semibold">Waiting to hear from you ({due.length})</h2>
           <ApplicationList applications={due.slice(0, 8)} timeZone={current.timeZone} showDue />
           {due.length > 8 && <SeeEveryone />}
         </Card>
       )}
       {fresh.length > 0 && (
-        <Card className={due.length > 0 || interviews.length > 0 ? "mt-6" : "mt-10"}>
+        <Card className={due.length > 0 || busy ? "mt-6" : "mt-10"}>
           <h2 className="font-display text-xl font-semibold">New to review ({fresh.length})</h2>
           <ApplicationList applications={fresh.slice(0, 5)} timeZone={current.timeZone} />
           {fresh.length > 5 && <SeeEveryone />}
         </Card>
       )}
-      {due.length === 0 && fresh.length === 0 && interviews.length === 0 && (
+      {due.length === 0 && fresh.length === 0 && !busy && (
         <Card className="mt-10 flex flex-col items-center gap-3 py-16 text-center">
           <Blossom className="size-14" />
           <h2 className="font-display text-2xl font-semibold">

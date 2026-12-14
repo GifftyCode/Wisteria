@@ -8,6 +8,7 @@ import { Notes } from "@/components/candidates/notes";
 import { Reply } from "@/components/candidates/reply";
 import { CancelInterview } from "@/components/interviews/cancel-interview";
 import { ScheduleForm } from "@/components/interviews/schedule-form";
+import { OfferPanel } from "@/components/offers/offer-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,10 +16,11 @@ import { fairReview, stageLabels } from "@/content/candidates";
 import { suggestedTemplate } from "@/content/care";
 import { tracker } from "@/content/tracker";
 import { modes } from "@/content/interviews";
+import { daysToAnswer } from "@/content/offers";
 import { formatWhen } from "@/lib/interview-time";
-import { formatMoment } from "@/lib/job-format";
+import { daysFrom, formatMoment } from "@/lib/job-format";
 import { replyDue } from "@/lib/reply";
-import { getActivity, getApplication, getApplicationInterviews, getMembers, getCvText, getEvidence, getCurrentUser, getWorkspace } from "@/lib/session";
+import { getActivity, getApplication, getApplicationInterviews, getJob, getMembers, getOffer, getCvText, getEvidence, getCurrentUser, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Candidate" };
 
@@ -31,13 +33,15 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   const application = await getApplication(current.slug, (await params).id);
   if (!application) notFound();
   const canManage = current.permissions.includes("applications:manage");
-  const [user, activity, cvText, evidence, interviews, members] = await Promise.all([
+  const [user, activity, cvText, evidence, interviews, members, offer, job] = await Promise.all([
     getCurrentUser(),
     getActivity(current.slug, application.id),
     application.hidden ? getCvText(current.slug, application.id) : null,
     getEvidence(current.slug, application.id),
     getApplicationInterviews(current.slug, application.id),
     canManage ? getMembers(current.slug) : [],
+    canManage ? getOffer(current.slug, application.id) : null,
+    canManage ? getJob(current.slug, application.jobId) : null,
   ]);
   if (!user) redirect("/login");
   const due = application.replyDueAt ? replyDue(application.replyDueAt, new Date(), current.timeZone) : null;
@@ -170,6 +174,27 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
           ))}
       </Card>
 
+      {offer && !application.hidden && (offer.offer || open) && (
+        <Card className="space-y-4">
+          <h2 className="font-display text-xl font-semibold">Offer</h2>
+          <OfferPanel
+            key={`${offer.offer?.id} ${offer.offer?.status}`}
+            path={`/organisations/${current.slug}/applications/${application.id}/offer`}
+            offer={offer.offer}
+            stillWaiting={offer.stillWaiting}
+            jobId={offer.jobId}
+            name={application.name}
+            canApprove={current.permissions.includes("offers:approve")}
+            open={open}
+            defaults={{
+              currency: job?.currency ?? current.currency,
+              salaryPeriod: job?.salaryPeriod ?? "month",
+              expiresOn: daysFrom(new Date(), daysToAnswer, current.timeZone),
+            }}
+          />
+        </Card>
+      )}
+
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold">Keeping them informed</h2>
@@ -248,7 +273,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               {stageLabels[change.fromStage]} → <strong>{stageLabels[change.toStage]}</strong>
               <span className="text-muted">
                 {" "}
-                · {change.by ?? (change.toStage === "withdrawn" ? "The candidate" : "Former member")} · {formatMoment(change.createdAt)}
+                · {change.by ?? (["withdrawn", "hired"].includes(change.toStage) ? "The candidate" : "Former member")} · {formatMoment(change.createdAt)}
               </span>
             </li>
           ))}
