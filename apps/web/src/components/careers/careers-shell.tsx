@@ -15,6 +15,9 @@ export function CareersShell({ company, children }: { company: Pick<Company, "na
       </header>
       <main className="mx-auto w-full max-w-4xl grow px-6 pb-20 pt-6">{children}</main>
       <footer className="pb-8">
+        <Link href="/privacy" className="mx-auto mb-3 block w-fit text-xs text-muted hover:text-plum">
+          Privacy
+        </Link>
         <Link href="/" className="mx-auto flex w-fit items-center gap-2 text-xs text-muted hover:text-plum">
           <Blossom className="size-4" />
           Hiring with {brand.name}

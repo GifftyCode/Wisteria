@@ -8,6 +8,7 @@ export const careers = {
   form: {
     title: "Apply",
     action: "Send my application",
+    privacyLink: "How your details are handled",
     pending: "Sending…",
     checkFields: "Please check the highlighted fields",
     tooLarge: "Your CV must be under 5 MB",

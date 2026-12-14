@@ -67,6 +67,19 @@ export function AuthForm({ mode }: { mode: "signup" | "login" }) {
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? content.pending : content.action}
         </Button>
+        {signup && (
+          <p className="text-center text-xs text-muted">
+            By creating an account you agree to our{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-plum underline underline-offset-2">
+              terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold text-plum underline underline-offset-2">
+              privacy policy
+            </Link>
+            .
+          </p>
+        )}
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">

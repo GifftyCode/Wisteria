@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/auth/field";
 import { TextareaField } from "@/components/auth/textarea-field";
@@ -90,6 +91,10 @@ export function ApplyForm({ path, company, consentText }: { path: string; compan
             <input type="checkbox" name="consent" value="yes" required className="mt-0.5 size-5 shrink-0 accent-plum" />
             <span>{consentText}</span>
           </label>
+          {/* Opens separately so a half filled form is not lost. */}
+          <Link href="/privacy" target="_blank" className="mt-1.5 ml-8 inline-block text-sm font-semibold text-plum underline underline-offset-2">
+            {careers.form.privacyLink}
+          </Link>
           {fieldError("consent") && <p className="mt-1.5 text-sm text-[#a33b62]">{fieldError("consent")}</p>}
         </div>
 
