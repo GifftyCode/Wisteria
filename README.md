@@ -37,6 +37,9 @@ The web app forwards `/api` to the API but does not pass on the visitor's addres
 `/api` to the API at your load balancer or reverse proxy, have it set `X-Forwarded-For`, and set
 `TRUST_PROXY` to the number of proxies. Otherwise sign-up and sign-in limits are shared by all visitors.
 
+Set `APP_SECRET` (API) to at least 32 random characters, for example from `openssl rand -hex 32`.
+It signs the candidate tracker links, so changing it later breaks links already sent.
+
 Also set `SITE_URL` (web) to your public address, connect a real email provider, and back up
 uploaded CVs (`UPLOAD_DIR`, by default `apps/api/uploads`). They are stored on local disk and are not
 virus scanned, so move to cloud storage with scanning before running more than one server.
@@ -61,6 +64,7 @@ All paths are inside `apps/web/src`.
 | Prices, plans, currencies, sign-up links | `lib/pricing.ts` |
 | Colours | `app/globals.css` |
 | Candidate email templates, reply promise choices | `content/care.ts` |
+| Words on the candidate tracker | `content/tracker.ts` |
 
 ## Stack
 
