@@ -3,6 +3,7 @@ import type { Email } from "../../mail/mailer.js";
 
 export const invitationEmail = (to: string, inviter: string, company: string, token: string): Email => ({
   to,
+  onBehalfOf: company,
   subject: `${inviter} invited you to ${company} on ${env.APP_NAME}`,
   text: `Hello,
 

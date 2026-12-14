@@ -6,7 +6,7 @@ import type { Db } from "./db/client.js";
 import { env } from "./env.js";
 import { HttpError } from "./http/errors.js";
 import { sameOrigin } from "./http/same-origin.js";
-import { consoleMailer, type Mailer } from "./mail/mailer.js";
+import { createMailer, type Mailer } from "./mail/mailer.js";
 import { applyRoutes } from "./modules/applications/apply-routes.js";
 import { authRoutes, type AuthLimits } from "./modules/auth/routes.js";
 import { careersRoutes } from "./modules/careers/routes.js";
@@ -29,7 +29,7 @@ type AppOptions = {
 
 export function createApp({
   db,
-  mailer = consoleMailer(env.NODE_ENV === "production"),
+  mailer = createMailer(),
   authLimits = { login: 10, register: 20, email: 3 },
   inviteLimit = 30,
   messageLimit = 100,

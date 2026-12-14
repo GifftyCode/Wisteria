@@ -10,6 +10,7 @@ export const applicationReceivedEmail = (
   tracker: string,
 ): Email => ({
   to,
+  onBehalfOf: company,
   subject: `Your application to ${company}`,
   text: `Hello,
 
@@ -33,6 +34,7 @@ export const alreadyAppliedEmail = (
   tracker: string,
 ): Email => ({
   to,
+  onBehalfOf: company,
   subject: `Your application to ${company}`,
   text: `Hello,
 
@@ -56,6 +58,7 @@ export const candidateMessageEmail = (
   tracker: string,
 ): Email => ({
   to,
+  onBehalfOf: company,
   subject,
   replyTo: sender.email,
   text: `${body}
