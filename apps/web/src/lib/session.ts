@@ -15,6 +15,7 @@ export type Organisation = {
   currency: string;
   timeZone: string;
   replyDays: number | null;
+  fairReview: boolean;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
   permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move" | "settings:manage")[];
 };
@@ -62,6 +63,8 @@ export type ApplicationSummary = {
   createdAt: string;
   replyDueAt: string | null;
   lastContactedAt: string | null;
+  /** Fair Review is withholding who this is. */
+  hidden: boolean;
 };
 
 export type Application = ApplicationSummary & {
@@ -150,6 +153,12 @@ export async function getApplications(slug: string, filter: { jobId?: string; aw
 export async function getApplication(slug: string, id: string) {
   const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}`;
   return (await getAsVisitor<{ application: Application }>(path, { missingIsNull: true }))?.application ?? null;
+}
+
+/** Null when the file's words cannot be read. */
+export async function getCvText(slug: string, id: string) {
+  const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/cv-text`;
+  return (await getAsVisitor<{ text: string | null }>(path))?.text ?? null;
 }
 
 export async function getActivity(slug: string, id: string) {

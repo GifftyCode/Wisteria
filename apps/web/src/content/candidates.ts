@@ -16,6 +16,15 @@ export const stageLabels: Record<ApplicationSummary["stage"], string> = {
 
 export type Stage = ApplicationSummary["stage"];
 
+export const fairReview = {
+  title: "Fair Review",
+  about:
+    "Hides names, contact details and CV files while candidates are in Applied or Screening. The words of each CV are shown with identifying details taken out.",
+  notice:
+    "Fair Review is on. Who this is will show once they are shortlisted or ruled out. Details are removed automatically, so something may occasionally slip through.",
+  unreadable: "The words in this CV cannot be read here. It will be available to download once they are shortlisted.",
+};
+
 /** The board, in order. Reorder here; names are in `stageLabels` above. */
 export const activeStages: Stage[] = [
   "applied",

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { FairReviewToggle } from "@/components/organisation/fair-review-toggle";
 import { ReplyPromiseForm } from "@/components/organisation/reply-promise-form";
 import { Card } from "@/components/ui/card";
+import { fairReview } from "@/content/candidates";
 import { getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -20,6 +22,10 @@ export default async function SettingsPage() {
       <Card>
         <h2 className="mb-4 font-display text-xl font-semibold">Reply promise</h2>
         <ReplyPromiseForm key={current.slug} slug={current.slug} replyDays={current.replyDays} />
+      </Card>
+      <Card>
+        <h2 className="mb-4 font-display text-xl font-semibold">{fairReview.title}</h2>
+        <FairReviewToggle key={current.slug} slug={current.slug} on={current.fairReview} />
       </Card>
     </div>
   );
