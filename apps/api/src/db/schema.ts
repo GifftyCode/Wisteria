@@ -81,6 +81,11 @@ export const organisations = pgTable("organisations", {
   replyDays: integer("reply_days").default(7),
   /** Keeps identifying details from the team until a candidate is shortlisted or ruled out. */
   fairReview: boolean("fair_review").notNull().default(false),
+  /** A "#rrggbb" colour for the careers pages, dark enough for white text. */
+  brandColour: text("brand_colour"),
+  /** A few words about the company, shown on its careers page. */
+  about: text("about"),
+  logoKey: text("logo_key"),
   createdAt,
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
