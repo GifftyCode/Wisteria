@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { apiUrl } from "./api-url";
+import type { Outcome, TrackerStep } from "./tracker";
 import { workspaceCookie } from "./workspace";
 
 export type User = { id: string; name: string; email: string; emailVerified: boolean };
@@ -71,6 +72,7 @@ export type Application = ApplicationSummary & {
   cvSize: number;
   consentText: string;
   consentedAt: string;
+  tracker: { step: TrackerStep; outcome: Outcome | null; url: string | null };
 };
 
 export type Note = { id: string; body: string; authorId: string | null; author: string | null; createdAt: string };

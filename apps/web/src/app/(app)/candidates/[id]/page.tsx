@@ -10,11 +10,14 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { stageLabels } from "@/content/candidates";
 import { suggestedTemplate } from "@/content/care";
+import { tracker } from "@/content/tracker";
 import { formatMoment } from "@/lib/job-format";
 import { replyDue } from "@/lib/reply";
 import { getActivity, getApplication, getCurrentUser, getWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Candidate" };
+
+const outcomeLabels = { hired: "Hired", not_going_forward: "Not going forward", withdrawn: "Withdrawn" };
 
 export default async function CandidatePage({ params }: { params: Promise<{ id: string }> }) {
   const { current } = await getWorkspace();
@@ -98,6 +101,22 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
             ? `Last replied on ${formatMoment(application.lastContactedAt)}.`
             : "Nobody on your team has replied yet."}
         </p>
+        <p className="text-sm">
+          Their tracker shows:{" "}
+          <strong>
+            {application.tracker.outcome
+              ? outcomeLabels[application.tracker.outcome]
+              : tracker.steps[application.tracker.step]}
+          </strong>
+          {application.tracker.url && (
+            <>
+              {" · "}
+              <a href={application.tracker.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-plum hover:underline">
+                Open it
+              </a>
+            </>
+          )}
+        </p>
         {activity.messages.length > 0 && (
           <ul className="space-y-2">
             {activity.messages.map((message) => (
@@ -145,7 +164,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               {stageLabels[change.fromStage]} → <strong>{stageLabels[change.toStage]}</strong>
               <span className="text-muted">
                 {" "}
-                · {change.by ?? "Former member"} · {formatMoment(change.createdAt)}
+                · {change.by ?? (change.toStage === "withdrawn" ? "The candidate" : "Former member")} · {formatMoment(change.createdAt)}
               </span>
             </li>
           ))}
