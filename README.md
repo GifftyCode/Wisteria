@@ -45,6 +45,9 @@ Percent-encode special characters in the username or password (`@` is `%40`). Ch
 
 ## Before deploying
 
+Fill in your company details in `content/legal.ts`, have a lawyer review the privacy policy and terms,
+then set `reviewed` to `true`. Plan limits on the pricing page are not enforced yet, and nothing is charged.
+
 The web app forwards `/api` to the API but does not pass on the visitor's address. In production, route
 `/api` to the API at your load balancer or reverse proxy, have it set `X-Forwarded-For`, and set
 `TRUST_PROXY` to the number of proxies. Otherwise sign-up and sign-in limits are shared by all visitors.
@@ -78,6 +81,7 @@ All paths are inside `apps/web/src`.
 | Candidate email templates, reply promise choices | `content/care.ts` |
 | Fair Review wording | `content/candidates.ts` |
 | Interview choices and scorecard scale | `content/interviews.ts` |
+| Privacy policy and terms (a draft: fill in and have reviewed) | `content/legal.ts` |
 | Offer statuses and default time to answer | `content/offers.ts` |
 | Words on the candidate tracker | `content/tracker.ts` |
 
