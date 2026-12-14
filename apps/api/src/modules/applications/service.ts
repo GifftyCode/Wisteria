@@ -8,6 +8,8 @@ import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { findOpenJob } from "../careers/service.js";
 import { dueIn } from "./care.js";
+import { cvText } from "./cv-text.js";
+import { alias, isHidden, redact } from "./fair-review.js";
 import { trackerLink } from "../tracker/link.js";
 import { statusOf } from "../tracker/service.js";
 import { consentText } from "./consent.js";
@@ -106,20 +108,22 @@ const detail = {
   decisionSharedAt: applications.decisionSharedAt,
 };
 
+type Organisation = { id: string; fairReview: boolean };
+
 /** Newest first, or with `awaitingReply` only those owed a reply, most urgent first. */
-export const listApplications = (
+export async function listApplications(
   db: Db,
-  organisationId: string,
+  organisation: Organisation,
   { jobId, awaitingReply }: { jobId?: string; awaitingReply?: boolean } = {},
-) =>
-  db
+) {
+  const rows = await db
     .select(summary)
     .from(applications)
     .innerJoin(candidates, eq(candidates.id, applications.candidateId))
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
     .where(
       and(
-        eq(applications.organisationId, organisationId),
+        eq(applications.organisationId, organisation.id),
         jobId ? eq(applications.jobId, jobId) : undefined,
         awaitingReply ? isNotNull(applications.replyDueAt) : undefined,
       ),
@@ -127,28 +131,73 @@ export const listApplications = (
     .orderBy(awaitingReply ? asc(applications.replyDueAt) : desc(applications.createdAt))
     .limit(200);
 
+  return rows.map((row) =>
+    isHidden(organisation, row.stage)
+      ? { ...row, name: alias(row.id), email: "", hidden: true }
+      : { ...row, hidden: false },
+  );
+}
+
 const own = (organisationId: string, id: string) =>
   and(eq(applications.id, id), eq(applications.organisationId, organisationId));
 
-export async function findApplication(db: Db, organisationId: string, id: string) {
+export async function findApplication(db: Db, organisation: Organisation, id: string) {
   const [found] = await db
     .select(detail)
     .from(applications)
     .innerJoin(candidates, eq(candidates.id, applications.candidateId))
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
-    .where(own(organisationId, id));
+    .where(own(organisation.id, id));
   if (!found) throw new HttpError(404, "Not found");
-  const { decisionSharedAt, ...application } = found;
-  return { application, candidateSees: await statusOf(db, { ...application, decisionSharedAt }) };
+
+  const { decisionSharedAt, ...row } = found;
+  const candidateSees = await statusOf(db, { ...row, decisionSharedAt });
+  if (!isHidden(organisation, row.stage)) return { application: { ...row, hidden: false }, candidateSees };
+
+  const application = {
+    ...row,
+    name: alias(row.id),
+    email: "",
+    phone: null,
+    link: null,
+    coverLetter: row.coverLetter && redact(row.coverLetter, row),
+    cvName: "Hidden",
+    hidden: true,
+  };
+  return { application, candidateSees };
 }
 
-export async function readCv(db: Db, storage: Storage, organisationId: string, id: string) {
-  const [file] = await db
-    .select({ key: applications.cvKey, name: applications.cvName, type: applications.cvType })
+/** Who the person really is, for hiding it. Never send this to a browser as it stands. */
+export async function identify(db: Db, organisation: Organisation, id: string) {
+  const [found] = await db
+    .select({
+      name: applications.name,
+      email: candidates.email,
+      phone: applications.phone,
+      link: applications.link,
+      stage: applications.stage,
+      key: applications.cvKey,
+      cvName: applications.cvName,
+      type: applications.cvType,
+    })
     .from(applications)
-    .where(own(organisationId, id));
-  if (!file) throw new HttpError(404, "Not found");
-  return { ...file, data: await storage.read(file.key) };
+    .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+    .where(own(organisation.id, id));
+  if (!found) throw new HttpError(404, "Not found");
+  return { ...found, hidden: isHidden(organisation, found.stage) };
+}
+
+export async function readCv(db: Db, storage: Storage, organisation: Organisation, id: string) {
+  const file = await identify(db, organisation, id);
+  if (file.hidden) throw new HttpError(403, "The CV file is hidden until this candidate is shortlisted");
+  return { name: file.cvName, type: file.type, data: await storage.read(file.key) };
+}
+
+/** The CV as words, with the person taken out of it while they are hidden. */
+export async function readCvText(db: Db, storage: Storage, organisation: Organisation, id: string) {
+  const found = await identify(db, organisation, id);
+  const text = await cvText(await storage.read(found.key), found.type);
+  return text && found.hidden ? redact(text, found) : text;
 }
 
 /** Erases an application and its CV, and the person too if nothing else of theirs remains. */

@@ -18,14 +18,20 @@ export const createOrganisationSchema = z.object({
   timeZone: z.string("Unknown time zone").max(64).refine(isTimeZone, "Unknown time zone"),
 });
 
-export const settingsSchema = z.object({
-  replyDays: z
+export const settingsSchema = z
+  .object({
+    replyDays: z
     .number("Choose a reply promise")
     .int("Use whole days")
     .min(1, "Promise at least 1 day")
     .max(60, "Promise 60 days or fewer")
-    .nullable(),
-});
+    .nullable()
+      .optional(),
+    fairReview: z.boolean("Choose on or off").optional(),
+  })
+  .refine((settings) => Object.keys(settings).length > 0, "Nothing to change");
+
+
 
 // Owners are made by promoting an existing member, never by invitation.
 export const invitableRoles = ["hr_admin", "recruiter", "hiring_manager", "interviewer"] as const;

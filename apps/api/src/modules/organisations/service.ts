@@ -31,6 +31,7 @@ const publicColumns = {
   currency: organisations.currency,
   timeZone: organisations.timeZone,
   replyDays: organisations.replyDays,
+  fairReview: organisations.fairReview,
   role: organisationMembers.role,
 };
 

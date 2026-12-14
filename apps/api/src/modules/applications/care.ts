@@ -49,6 +49,7 @@ async function lockForReply(tx: Transaction, { organisationId, applicationId, la
       lastContactedAt: applications.lastContactedAt,
       decisionSharedAt: applications.decisionSharedAt,
       candidateId: applications.candidateId,
+      name: applications.name,
     })
     .from(applications)
     .where(and(eq(applications.id, applicationId), eq(applications.organisationId, organisationId)))
@@ -107,7 +108,13 @@ export async function sendMessage(
       .where(eq(candidates.id, current.candidateId));
 
     const now = new Date();
-    const { subject, body, closes } = message;
+    const { closes } = message;
+    // The sender may not be able to see the name, so it is filled in here.
+    const firstName = current.name.split(" ")[0]!;
+    const [subject, body] = [message.subject, message.body].map((text) => text.replaceAll("{name}", () => firstName)) as [
+      string,
+      string,
+    ];
     await tx.insert(candidateMessages).values({ applicationId: reply.applicationId, sentBy: sender.id, subject, body });
     await recordReply(tx, reply, current, closes, now);
     // Sent inside the transaction, so a failed send leaves no record claiming it went.

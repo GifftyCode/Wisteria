@@ -8,10 +8,11 @@ import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { can, requirePermission } from "../organisations/permissions.js";
 import { trackerLink } from "../tracker/link.js";
+import { redact } from "./fair-review.js";
 import { markReplied, sendMessage } from "./care.js";
 import { addNote, applicationActivity, deleteNote, moveApplication } from "./pipeline.js";
 import { messageSchema, moveSchema, noteSchema, repliedSchema } from "./schemas.js";
-import { deleteApplication, findApplication, listApplications, readCv } from "./service.js";
+import { deleteApplication, findApplication, identify, listApplications, readCv, readCvText } from "./service.js";
 
 /** Mounted under one organisation, after `requireUser` and `requireMembership`. */
 export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, messageLimit: number) {
@@ -30,21 +31,26 @@ export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, mess
   router.get("/", read, async (req, res) => {
     const jobId = req.query.jobId === undefined ? undefined : idParam(req.query.jobId);
     const awaitingReply = req.query.awaitingReply === "1";
-    res.json({ applications: await listApplications(db, res.locals.organisation.id, { jobId, awaitingReply }) });
+    res.json({ applications: await listApplications(db, res.locals.organisation, { jobId, awaitingReply }) });
   });
 
   router.get("/:applicationId", read, async (req, res) => {
     const id = idParam(req.params.applicationId);
-    const { application, candidateSees } = await findApplication(db, res.locals.organisation.id, id);
+    const { application, candidateSees } = await findApplication(db, res.locals.organisation, id);
     // The link acts for the candidate, so only those who may write to them are given it.
     const url = can(res.locals.organisation.role, "applications:manage") ? trackerLink(application.id) : null;
     res.json({ application: { ...application, tracker: { ...candidateSees, url } } });
   });
 
   router.get("/:applicationId/cv", read, async (req, res) => {
-    const cv = await readCv(db, storage, res.locals.organisation.id, idParam(req.params.applicationId));
+    const cv = await readCv(db, storage, res.locals.organisation, idParam(req.params.applicationId));
     // Always downloaded, never displayed, so a crafted file cannot run in this site.
     res.attachment(cv.name).set("Content-Type", cv.type).send(cv.data);
+  });
+
+  router.get("/:applicationId/cv-text", read, async (req, res) => {
+    const id = idParam(req.params.applicationId);
+    res.json({ text: await readCvText(db, storage, res.locals.organisation, id) });
   });
 
   router.delete("/:applicationId", requirePermission("applications:manage"), async (req, res) => {
@@ -85,7 +91,17 @@ export function applicationRoutes(db: Db, storage: Storage, mailer: Mailer, mess
 
   router.get("/:applicationId/activity", read, async (req, res) => {
     const id = idParam(req.params.applicationId);
-    res.json(await applicationActivity(db, res.locals.organisation.id, id));
+    const activity = await applicationActivity(db, res.locals.organisation.id, id);
+    const person = await identify(db, res.locals.organisation, id);
+    if (!person.hidden) return void res.json(activity);
+
+    // Notes and messages often name the person, so they are hidden in the same way.
+    const hide = (text: string) => redact(text, person);
+    res.json({
+      ...activity,
+      notes: activity.notes.map((note) => ({ ...note, body: hide(note.body) })),
+      messages: activity.messages.map((sent) => ({ ...sent, subject: hide(sent.subject), body: hide(sent.body) })),
+    });
   });
 
   router.post("/:applicationId/notes", read, async (req, res) => {
