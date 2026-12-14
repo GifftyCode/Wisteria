@@ -17,7 +17,7 @@ export type Organisation = {
   replyDays: number | null;
   fairReview: boolean;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
-  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move" | "settings:manage")[];
+  permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move" | "settings:manage" | "offers:approve")[];
 };
 
 export type Job = {
@@ -137,6 +137,19 @@ export type InterviewView = InterviewBase & {
   scorecards: Scorecard[];
 };
 
+export type Offer = {
+  id: string;
+  salary: number;
+  currency: string;
+  salaryPeriod: "month" | "year";
+  startDate: string | null;
+  expiresOn: string;
+  terms: string | null;
+  status: "draft" | "pending_approval" | "approved" | "sent" | "accepted" | "declined" | "withdrawn";
+  signedName: string | null;
+  declineReason: string | null;
+};
+
 export type Member = { userId: string; name: string; email: string; role: Organisation["role"] };
 
 export type Invitation = { id: string; email: string; role: Organisation["role"]; expiresAt: string };
@@ -225,6 +238,16 @@ export async function getMyInterviews(slug: string) {
 export async function getInterview(slug: string, id: string) {
   const path = `/organisations/${slug}/interviews/${encodeURIComponent(id)}`;
   return (await getAsVisitor<{ interview: InterviewView }>(path, { missingIsNull: true }))?.interview ?? null;
+}
+
+export async function getOffer(slug: string, id: string) {
+  const path = `/organisations/${slug}/applications/${encodeURIComponent(id)}/offer`;
+  return getAsVisitor<{ offer: Offer | null; stillWaiting: number; jobId: string }>(path);
+}
+
+export async function getOffersToApprove(slug: string) {
+  type Waiting = { applicationId: string; name: string; jobTitle: string };
+  return (await getAsVisitor<{ offers: Waiting[] }>(`/organisations/${slug}/offers`))?.offers ?? [];
 }
 
 export async function getActivity(slug: string, id: string) {

@@ -3,7 +3,18 @@ import { apiUrl } from "./api-url";
 export type TrackerStep = "received" | "review" | "interview" | "decision";
 export type Outcome = "hired" | "not_going_forward" | "withdrawn";
 
+export type CandidateOffer = {
+  salary: number;
+  currency: string;
+  salaryPeriod: "month" | "year";
+  startDate: string | null;
+  expiresOn: string;
+  terms: string | null;
+  status: "sent" | "accepted" | "declined" | "withdrawn" | "expired";
+};
+
 export type Tracked = {
+  offer: CandidateOffer | null;
   company: { name: string; slug: string };
   jobTitle: string;
   appliedAt: string;

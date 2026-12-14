@@ -39,3 +39,7 @@ export function waitingSince(timestamp: string, now: Date) {
   if (days < 1) return "Here since today";
   return `Here for ${days} ${days === 1 ? "day" : "days"}`;
 }
+
+/** The calendar date, as 2026-12-31, a number of days on from `now` where the company is. */
+export const daysFrom = (now: Date, days: number, timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(now.getTime() + days * 86_400_000));
