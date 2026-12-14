@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -289,4 +289,65 @@ export const candidateMessages = pgTable(
     createdAt,
   },
   (table) => [index("candidate_messages_application_id_idx").on(table.applicationId, table.createdAt)],
+);
+
+export const interviewMode = pgEnum("interview_mode", ["video", "phone", "in_person"]);
+export const interviewStatus = pgEnum("interview_status", ["scheduled", "cancelled"]);
+export const recommendation = pgEnum("recommendation", ["strong_yes", "yes", "no", "strong_no"]);
+
+export const interviews = pgTable(
+  "interviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    mode: interviewMode("mode").notNull(),
+    /** A meeting link, phone arrangement or address. */
+    location: text("location").notNull(),
+    /** The job's requirements as they stood, so everyone scores the same list. */
+    criteria: text("criteria").array().notNull(),
+    status: interviewStatus("status").notNull().default("scheduled"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt,
+  },
+  (table) => [index("interviews_organisation_id_idx").on(table.organisationId, table.startsAt)],
+);
+
+export const interviewPanel = pgTable(
+  "interview_panel",
+  {
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.interviewId, table.userId] })],
+);
+
+export type Rating = { criterion: string; score: number | null };
+
+/** One interviewer's view. It cannot be changed once sent. */
+export const scorecards = pgTable(
+  "scorecards",
+  {
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ratings: jsonb("ratings").$type<Rating[]>().notNull(),
+    recommendation: recommendation("recommendation").notNull(),
+    notes: text("notes"),
+    createdAt,
+  },
+  (table) => [primaryKey({ columns: [table.interviewId, table.userId] })],
 );
