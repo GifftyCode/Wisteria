@@ -77,6 +77,7 @@ All paths are inside `apps/web/src`.
 | Colours | `app/globals.css` |
 | Candidate email templates, reply promise choices | `content/care.ts` |
 | Fair Review wording | `content/candidates.ts` |
+| Interview choices and scorecard scale | `content/interviews.ts` |
 | Words on the candidate tracker | `content/tracker.ts` |
 
 ## Stack
