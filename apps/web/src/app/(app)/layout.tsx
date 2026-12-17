@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex flex-wrap items-center gap-2">
           <AppNav
             hidden={[
-              ...(current.permissions.includes("applications:read") ? [] : ["/candidates"]),
+              ...(current.permissions.includes("applications:read") ? [] : ["/candidates", "/insights"]),
               ...(current.permissions.includes("settings:manage") ? [] : ["/settings"]),
             ]}
           />

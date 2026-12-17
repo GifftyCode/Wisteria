@@ -5,6 +5,17 @@ import { workspaceCookie } from "./workspace";
 
 export type User = { id: string; name: string; email: string; emailVerified: boolean };
 
+export type Insights = {
+  applications: number;
+  /** Medians, in days. Null when there is nothing to measure yet. */
+  daysToHire: number | null;
+  daysToFirstReply: number | null;
+  replied: number;
+  offers: { accepted: number; declined: number };
+  funnel: { step: "applied" | "shortlisted" | "interview" | "offer" | "hired"; count: number }[];
+  jobs: { id: string; title: string; applications: number; hired: number; daysToHire: number | null }[];
+};
+
 type Trial = { over: boolean; daysLeft: number };
 
 export type PlanUsage = {
@@ -198,6 +209,11 @@ export async function getWorkspace() {
   const organisations = await getOrganisations();
   const chosen = (await cookies()).get(workspaceCookie)?.value;
   return { organisations, current: organisations.find((item) => item.slug === chosen) ?? organisations[0] };
+}
+
+export async function getInsights(slug: string, period: string) {
+  const path = `/organisations/${slug}/insights?period=${encodeURIComponent(period)}`;
+  return (await getAsVisitor<{ insights: Insights }>(path))?.insights ?? null;
 }
 
 export async function getPlan(slug: string) {

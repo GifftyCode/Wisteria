@@ -9,6 +9,7 @@ const pages = [
   { label: "Today", href: "/today" },
   { label: "Jobs", href: "/jobs" },
   { label: "Candidates", href: "/candidates" },
+  { label: "Insights", href: "/insights" },
   { label: "Team", href: "/team" },
   { label: "Settings", href: "/settings" },
 ];
