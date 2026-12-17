@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../../db/client.js";
 import { applications, applicationStage, candidateMessages, candidates } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
@@ -32,6 +32,9 @@ export function dueAfterMove(
   const reopened = (closed.includes(from) || decisionSharedAt !== null) && !closed.includes(to);
   return reopened ? (replyDueAt ?? dueIn(replyDays, now)) : replyDueAt;
 }
+
+/** For an update that records a reply: keeps the existing time if there is one. */
+export const firstReplyAt = (now: Date) => sql`coalesce(${applications.firstRepliedAt}, ${now.toISOString()}::timestamptz)`;
 
 type Reply = {
   organisationId: string;
@@ -78,6 +81,7 @@ function recordReply(
     .update(applications)
     .set({
       lastContactedAt: now,
+      firstRepliedAt: firstReplyAt(now),
       replyDueAt: done ? null : dueIn(reply.replyDays, now),
       ...(final && { decisionSharedAt: now }),
     })

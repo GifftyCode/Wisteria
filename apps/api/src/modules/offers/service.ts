@@ -13,7 +13,7 @@ import {
 import { HttpError } from "../../http/errors.js";
 import { todayIn } from "../../http/formats.js";
 import type { Mailer } from "../../mail/mailer.js";
-import { closed, dueIn } from "../applications/care.js";
+import { closed, dueIn, firstReplyAt } from "../applications/care.js";
 import { isHidden } from "../applications/fair-review.js";
 import { moveApplication } from "../applications/pipeline.js";
 import { trackerLink } from "../tracker/link.js";
@@ -197,7 +197,7 @@ export async function sendOffer(
     // The next word is theirs, so nothing is owed while they decide.
     await tx
       .update(applications)
-      .set({ lastContactedAt: now, replyDueAt: null })
+      .set({ lastContactedAt: now, firstRepliedAt: firstReplyAt(now), replyDueAt: null })
       .where(eq(applications.id, applicationId));
     // Inside the transaction: if it cannot be sent, the offer is not marked as sent.
     const link = trackerLink(applicationId);
