@@ -63,6 +63,8 @@ export const emailTokens = pgTable(
 
 export const memberRole = pgEnum("member_role", ["owner", "hr_admin", "recruiter", "hiring_manager", "interviewer"]);
 
+export const plan = pgEnum("plan", ["trial", "starter", "growth", "business", "agency", "enterprise"]);
+
 /** A company workspace. Everything a company owns must point back to one of these. */
 export const organisations = pgTable("organisations", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -86,6 +88,11 @@ export const organisations = pgTable("organisations", {
   /** A few words about the company, shown on its careers page. */
   about: text("about"),
   logoKey: text("logo_key"),
+  plan: plan("plan").notNull().default("trial"),
+  /** Only matters while the plan is "trial". */
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true })
+    .notNull()
+    .default(sql`now() + interval '14 days'`),
   createdAt,
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
