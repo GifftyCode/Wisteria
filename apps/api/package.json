@@ -9,6 +9,7 @@
     "lint": "echo 'api: covered by typecheck'",
     "typecheck": "tsc --noEmit",
     "mail:test": "tsx --env-file-if-exists=.env src/mail/send-test.ts",
+    "plan:set": "tsx --env-file-if-exists=.env src/modules/plans/set.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "test": "vitest run"
