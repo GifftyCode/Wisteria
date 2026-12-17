@@ -5,6 +5,7 @@ import { HttpError } from "../../http/errors.js";
 import type { Mailer } from "../../mail/mailer.js";
 import { hashToken, newToken } from "../auth/token.js";
 import { invitationEmail } from "./emails.js";
+import { assertCanInvite, assertCanJoin } from "../plans/service.js";
 import type { Role } from "./permissions.js";
 
 const lifetimeMs = 7 * 24 * 60 * 60 * 1000;
@@ -51,10 +52,13 @@ export async function invite(
     tokenHash: hashToken(token),
     expiresAt: new Date(Date.now() + lifetimeMs),
   };
-  await db
-    .insert(invitations)
-    .values(values)
-    .onConflictDoUpdate({ target: [invitations.organisationId, invitations.email], set: values });
+  await db.transaction(async (tx) => {
+    await assertCanInvite(tx, organisation.id, input.email);
+    await tx
+      .insert(invitations)
+      .values(values)
+      .onConflictDoUpdate({ target: [invitations.organisationId, invitations.email], set: values });
+  });
 
   await mailer.send(invitationEmail(input.email, inviter.name, organisation.name, token));
 }
@@ -88,6 +92,12 @@ export async function acceptInvitation(db: Db, user: { id: string; email: string
     if (invitation.email !== user.email.toLowerCase()) {
       throw new HttpError(403, "This invitation was sent to a different email address");
     }
+
+    const [already] = await tx
+      .select({ userId: organisationMembers.userId })
+      .from(organisationMembers)
+      .where(and(eq(organisationMembers.organisationId, invitation.organisationId), eq(organisationMembers.userId, user.id)));
+    if (!already) await assertCanJoin(tx, invitation.organisationId);
 
     await tx
       .insert(organisationMembers)

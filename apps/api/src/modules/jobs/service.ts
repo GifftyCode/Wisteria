@@ -3,6 +3,7 @@ import type { Db } from "../../db/client.js";
 import { jobs, jobStatus } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { todayIn } from "../../http/formats.js";
+import { assertCanPublish } from "../plans/service.js";
 import type { JobInput } from "./schemas.js";
 
 type Job = typeof jobs.$inferSelect;
@@ -69,7 +70,10 @@ export async function changeStatus(db: Db, organisation: Organisation, id: strin
     if (!allowedMoves[current.status].includes(status)) {
       throw new HttpError(409, `A ${current.status} job cannot be moved to ${status}`);
     }
-    if (status === "published") assertPublishable(current, organisation);
+    if (status === "published") {
+      assertPublishable(current, organisation);
+      await assertCanPublish(tx, organisation.id);
+    }
 
     const [job] = await tx
       .update(jobs)

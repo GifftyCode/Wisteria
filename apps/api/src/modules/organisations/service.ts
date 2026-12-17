@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, min } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../../db/client.js";
 import { isUniqueViolation } from "../../db/errors.js";
 import { organisationMembers, organisations, users } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { brandingOf } from "../branding/service.js";
+import { trialOf } from "../plans/service.js";
+import type { PlanKey } from "../plans/plans.js";
 import { permissionsFor } from "./permissions.js";
 import type { createOrganisationSchema, settingsSchema } from "./schemas.js";
 
@@ -36,6 +38,8 @@ const publicColumns = {
   brandColour: organisations.brandColour,
   about: organisations.about,
   logoKey: organisations.logoKey,
+  plan: organisations.plan,
+  trialEndsAt: organisations.trialEndsAt,
   role: organisationMembers.role,
 };
 
@@ -48,10 +52,11 @@ const membershipsOf = (db: Db, userId: string, slug?: string) =>
     .where(and(eq(organisationMembers.userId, userId), slug === undefined ? undefined : eq(organisations.slug, slug)))
     .orderBy(asc(organisationMembers.createdAt));
 
-type Row = { role: Parameters<typeof permissionsFor>[0]; slug: string; logoKey: string | null; brandColour: string | null };
+type Row = { role: Parameters<typeof permissionsFor>[0]; slug: string; logoKey: string | null; brandColour: string | null; plan: PlanKey; trialEndsAt: Date };
 
-const withPermissions = <T extends Row>({ logoKey, ...organisation }: T) => ({
+const withPermissions = <T extends Row>({ logoKey, plan, trialEndsAt, ...organisation }: T) => ({
   ...organisation,
+  trial: trialOf({ plan, trialEndsAt }),
   ...brandingOf({ ...organisation, logoKey }),
   permissions: permissionsFor(organisation.role),
 });
@@ -76,8 +81,9 @@ export async function createOrganisation(db: Db, userId: string, input: z.output
         // Lock the user row so parallel requests cannot slip past the limit.
         await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
         const [owned] = await tx
-          .select({ total: count() })
+          .select({ total: count(), firstTrialEnds: min(organisations.trialEndsAt) })
           .from(organisationMembers)
+          .innerJoin(organisations, eq(organisations.id, organisationMembers.organisationId))
           .where(and(eq(organisationMembers.userId, userId), eq(organisationMembers.role, "owner")));
         if (owned!.total >= maxOwnedOrganisations) {
           throw new HttpError(403, `You can own up to ${maxOwnedOrganisations} organisations`);
@@ -85,7 +91,8 @@ export async function createOrganisation(db: Db, userId: string, input: z.output
 
         const [created] = await tx
           .insert(organisations)
-          .values({ ...input, slug })
+          // One trial per person: another workspace does not start the 14 days again.
+          .values({ ...input, slug, trialEndsAt: owned!.firstTrialEnds ?? undefined })
           .returning({ id: organisations.id });
         await tx.insert(organisationMembers).values({ organisationId: created!.id, userId, role: "owner" });
       });

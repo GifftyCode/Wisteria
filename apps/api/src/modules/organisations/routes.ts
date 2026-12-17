@@ -6,6 +6,7 @@ import { applicationRoutes } from "../applications/routes.js";
 import { validate } from "../../http/validate.js";
 import { interviewRoutes } from "../interviews/routes.js";
 import { approvalRoutes, offerRoutes } from "../offers/routes.js";
+import { planUsage } from "../plans/service.js";
 import { logoRoutes } from "../branding/routes.js";
 import { jobRoutes } from "../jobs/routes.js";
 import { requireUser } from "../auth/require-user.js";
@@ -45,6 +46,9 @@ export function organisationRoutes(db: Db, mailer: Mailer, storage: Storage, inv
   // Everything below belongs to one organisation and passes the tenant guard once.
   router.use("/:slug", requireMembership(db));
   router.use("/:slug", teamRoutes(db, mailer, inviteLimit));
+  router.get("/:slug/plan", requirePermission("settings:manage"), async (_req, res) => {
+    res.json({ plan: await planUsage(db, res.locals.organisation.id) });
+  });
   router.use("/:slug/logo", logoRoutes(db, storage));
   router.use("/:slug/jobs", jobRoutes(db));
   router.use("/:slug/interviews", interviewRoutes(db, mailer, storage));

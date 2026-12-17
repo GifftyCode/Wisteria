@@ -1,9 +1,10 @@
-import { and, desc, eq, gte, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../../db/client.js";
 import { jobs, organisations } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
 import { todayIn } from "../../http/formats.js";
 import { brandingOf } from "../branding/service.js";
+import { trialOver } from "../plans/service.js";
 import { consentText } from "../applications/consent.js";
 
 // Everything here is public. Columns are listed one by one so new private fields never leak by default.
@@ -33,9 +34,10 @@ async function findCompany(db: Db, slug: string) {
   return company;
 }
 
-/** Published, and not past its closing date where the company is. */
-const openJobs = (company: { id: string; timeZone: string }) =>
+/** Published, not past its closing date where the company is, and not behind an ended trial. */
+const openJobs = (company: Awaited<ReturnType<typeof findCompany>>) =>
   and(
+    trialOver(company) ? sql`false` : undefined,
     eq(jobs.organisationId, company.id),
     eq(jobs.status, "published"),
     or(isNull(jobs.closesOn), gte(jobs.closesOn, todayIn(company.timeZone))),
