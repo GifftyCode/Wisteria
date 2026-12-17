@@ -89,6 +89,7 @@ All paths are inside `apps/web/src`.
 | Colour swatches companies can pick | `content/branding.ts` |
 | Offer statuses and default time to answer | `content/offers.ts` |
 | Words on the candidate tracker | `content/tracker.ts` |
+| Words and time periods on the Insights page | `content/insights.ts` |
 
 ## Stack
 
