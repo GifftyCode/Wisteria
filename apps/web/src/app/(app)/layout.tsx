@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppNav, WorkspaceSwitcher } from "@/components/app/app-nav";
+import { TrialNotice } from "@/components/app/trial-notice";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Logo } from "@/components/marketing/logo";
 import { getCurrentUser, getWorkspace } from "@/lib/session";
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SignOutButton />
         </div>
       </header>
+      <TrialNotice trial={current.trial} />
       <main className="py-8">{children}</main>
     </div>
   );

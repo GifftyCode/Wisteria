@@ -5,6 +5,15 @@ import { workspaceCookie } from "./workspace";
 
 export type User = { id: string; name: string; email: string; emailVerified: boolean };
 
+type Trial = { over: boolean; daysLeft: number };
+
+export type PlanUsage = {
+  name: string;
+  trial: Trial | null;
+  jobs: { used: number; limit: number | null };
+  members: { used: number; invited: number; limit: number | null };
+};
+
 export type Organisation = {
   id: string;
   name: string;
@@ -20,6 +29,8 @@ export type Organisation = {
   about: string | null;
   /** A path under /api, or null. */
   logo: string | null;
+  /** Null once the company is on a paid plan. */
+  trial: Trial | null;
   role: "owner" | "hr_admin" | "recruiter" | "hiring_manager" | "interviewer";
   permissions: ("members:read" | "members:manage" | "owners:manage" | "jobs:read" | "jobs:manage" | "applications:read" | "applications:manage" | "applications:move" | "settings:manage" | "offers:approve")[];
 };
@@ -187,6 +198,10 @@ export async function getWorkspace() {
   const organisations = await getOrganisations();
   const chosen = (await cookies()).get(workspaceCookie)?.value;
   return { organisations, current: organisations.find((item) => item.slug === chosen) ?? organisations[0] };
+}
+
+export async function getPlan(slug: string) {
+  return (await getAsVisitor<{ plan: PlanUsage }>(`/organisations/${slug}/plan`))?.plan ?? null;
 }
 
 export async function getMembers(slug: string) {
