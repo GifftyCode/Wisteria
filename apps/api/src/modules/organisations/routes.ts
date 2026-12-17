@@ -4,6 +4,7 @@ import type { Mailer } from "../../mail/mailer.js";
 import type { Storage } from "../../storage/storage.js";
 import { applicationRoutes } from "../applications/routes.js";
 import { validate } from "../../http/validate.js";
+import { insightRoutes } from "../insights/routes.js";
 import { interviewRoutes } from "../interviews/routes.js";
 import { approvalRoutes, offerRoutes } from "../offers/routes.js";
 import { planUsage } from "../plans/service.js";
@@ -51,6 +52,7 @@ export function organisationRoutes(db: Db, mailer: Mailer, storage: Storage, inv
   });
   router.use("/:slug/logo", logoRoutes(db, storage));
   router.use("/:slug/jobs", jobRoutes(db));
+  router.use("/:slug/insights", insightRoutes(db));
   router.use("/:slug/interviews", interviewRoutes(db, mailer, storage));
   router.use("/:slug/offers", approvalRoutes(db));
   router.use("/:slug/applications/:applicationId/offer", offerRoutes(db, mailer));
