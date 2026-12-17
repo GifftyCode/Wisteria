@@ -16,4 +16,10 @@ export default async function setup() {
   await admin.end();
 
   await runMigrations(testDatabaseUrl);
+
+  // Tests of other features get an unlimited plan; plans.test.ts sets the plan it needs.
+  const db = new pg.Client({ connectionString: testDatabaseUrl });
+  await db.connect();
+  await db.query("ALTER TABLE organisations ALTER COLUMN plan SET DEFAULT 'enterprise'");
+  await db.end();
 }
