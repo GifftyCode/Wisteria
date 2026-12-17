@@ -46,7 +46,11 @@ Percent-encode special characters in the username or password (`@` is `%40`). Ch
 ## Before deploying
 
 Fill in your company details in `content/legal.ts`, have a lawyer review the privacy policy and terms,
-then set `reviewed` to `true`. Plan limits on the pricing page are not enforced yet, and nothing is charged.
+then set `reviewed` to `true`.
+
+Plan limits (active jobs, team members, the 14-day trial) are enforced, but nothing is charged yet. When a
+company pays you, move them to their plan with `pnpm plan:set <company-slug> <plan>`. The limits are in
+`apps/api/src/modules/plans/plans.ts`; a test fails if the pricing page says something different.
 
 The web app forwards `/api` to the API but does not pass on the visitor's address. In production, route
 `/api` to the API at your load balancer or reverse proxy, have it set `X-Forwarded-For`, and set
